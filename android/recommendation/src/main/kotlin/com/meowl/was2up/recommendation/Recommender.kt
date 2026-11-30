@@ -1,0 +1,131 @@
+package com.meowl.was2up.recommendation
+
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
+
+/**
+ * 중간 지점 추천(SRS 5장). Android에 의존하지 않는 순수 Kotlin이며 외부 호출은 [PlaceSearchClient] 뒤에 있다.
+ *
+ * 1. 출발지 평균을 중심점으로 잡는다.
+ * 2. 반경 3km → 5km → 10km 순으로 지하철역 후보를 찾는다.
+ * 3. 후보를 공평성 순으로 정렬하고 상위 shortlistSize개만 음식점을 검색한다.
+ * 4. 공평성 6 : 음식 일치 4로 합산해 상위 topN개를 돌려준다.
+ */
+class Recommender(
+    private val places: PlaceSearchClient,
+    private val config: RecommendationConfig = RecommendationConfig(),
+) {
+    /**
+     * @throws IllegalArgumentException 출발지가 2개 미만일 때
+     * @throws PlaceSearchException 역 검색이 실패했을 때(음식점 검색 실패는 공평성 순위로 대체한다)
+     */
+    suspend fun recommend(input: RecommendationInput): RecommendationResult {
+        require(input.startPoints.size >= 2) { "at least 2 start points are required" }
+
+        val center = GeoMath.centroid(input.startPoints)
+        val radii = config.searchRadiiM
+        var usedRadius = 0
+        var candidates = emptyList<Station>()
+        for (radius in radii) {
+            val found = places.searchStations(center, radius, config.maxCandidates).distinct()
+            if (found.isNotEmpty()) {
+                candidates = found.take(config.maxCandidates)
+                usedRadius = radius
+                break
+            }
+        }
+        if (candidates.isEmpty()) return RecommendationResult.NoCandidates(center, radii)
+
+        val shortlist = Fairness.evaluate(candidates, input.startPoints, config.alpha)
+            .sortedWith(Fairness.order)
+            .take(config.shortlistSize)
+
+        val keywords = pickKeywords(input.keywords)
+        val food: List<List<FoodSearchResult>>? =
+            if (keywords.isEmpty()) shortlist.map { emptyList() } else searchFood(shortlist, keywords)
+        val foodAvailable = food != null
+
+        val scored = shortlist.mapIndexed { i, entry ->
+            val results = food?.get(i).orEmpty()
+            val counts = keywords.indices.filter { it < results.size }.associate { k ->
+                keywords[k].keyword to minOf(results[k].totalCount, config.foodCountCap)
+            }
+            val g = foodScore(keywords, counts)
+            val restaurants = results.flatMap { it.restaurants }.distinct()
+            Scored(entry, counts, restaurants, g, config.fairnessWeight * entry.fairness + config.foodWeight * g)
+        }
+
+        val ranked = scored
+            .sortedWith(
+                compareByDescending<Scored> { Score.key(it.score) }
+                    .thenByDescending { Score.key(it.food) }
+                    .thenBy { Score.key(it.entry.maxDistanceM) }
+                    .thenBy { it.entry.station.name },
+            )
+            .take(config.topN)
+            .mapIndexed { index, s ->
+                RecommendedStation(
+                    rank = index + 1,
+                    station = s.entry.station,
+                    distancesM = s.entry.distancesM,
+                    maxDistanceM = s.entry.maxDistanceM,
+                    gapM = s.entry.gapM,
+                    matchedCounts = s.counts,
+                    matchedCount = s.counts.values.sum(),
+                    restaurants = s.restaurants,
+                    fairnessScore = s.entry.fairness,
+                    foodScore = s.food,
+                    score = s.score,
+                )
+            }
+
+        return RecommendationResult.Success(center, usedRadius, foodAvailable, ranked)
+    }
+
+    private class Scored(
+        val entry: FairnessEntry,
+        val counts: Map<String, Int>,
+        val restaurants: List<Restaurant>,
+        val food: Double,
+        val score: Double,
+    )
+
+    /** 키워드를 합치고(공백 제거·중복 합산) 가중치 높은 순으로 keywordCap개만 쓴다. */
+    private fun pickKeywords(raw: List<KeywordWeight>): List<KeywordWeight> =
+        raw.map { it.copy(keyword = it.keyword.trim()) }
+            .filter { it.keyword.isNotEmpty() && it.weight > 0 }
+            .groupBy { it.keyword }
+            .map { (k, v) -> KeywordWeight(k, v.sumOf { it.weight }) }
+            .sortedWith(compareByDescending<KeywordWeight> { it.weight }.thenBy { it.keyword })
+            .take(config.keywordCap)
+
+    /** 키워드 가중합을 0~1로 맞춘다. 키워드가 없으면 0. */
+    private fun foodScore(keywords: List<KeywordWeight>, counts: Map<String, Int>): Double {
+        val totalWeight = keywords.sumOf { it.weight }
+        if (totalWeight == 0) return 0.0
+        val got = keywords.sumOf { (counts[it.keyword] ?: 0) * it.weight.toDouble() }
+        return got / (config.foodCountCap * totalWeight.toDouble())
+    }
+
+    /** 역마다 키워드별 음식점을 동시에 검색한다. 하나라도 실패하면 null(공평성 순위로 대체). */
+    private suspend fun searchFood(
+        shortlist: List<FairnessEntry>,
+        keywords: List<KeywordWeight>,
+    ): List<List<FoodSearchResult>>? = try {
+        val gate = Semaphore(config.maxConcurrentRequests)
+        coroutineScope {
+            shortlist.map { entry ->
+                keywords.map { kw ->
+                    async {
+                        gate.withPermit { places.searchRestaurants(entry.station.location, config.foodRadiusM, kw.keyword) }
+                    }
+                }
+            }.map { it.awaitAll() }
+        }
+    } catch (e: PlaceSearchException) {
+        null
+    }
+}

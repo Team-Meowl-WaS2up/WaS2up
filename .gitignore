@@ -26,3 +26,8 @@ server/bin/
 
 # Docker volumes
 .docker-data/
+
+# Gradle (any module)
+**/.gradle/
+**/build/
+.kotlin/
