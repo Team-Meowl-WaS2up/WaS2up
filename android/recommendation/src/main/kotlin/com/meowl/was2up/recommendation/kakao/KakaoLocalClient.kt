@@ -93,13 +93,19 @@ class KakaoLocalClient(
             throw KakaoApiException(0, "네트워크 연결에 실패했습니다", e)
         }
         if (response.status !in 200..299) {
-            throw KakaoApiException(response.status, "카카오 API 오류(${response.status})")
+            throw KakaoApiException(response.status, errorMessage(response))
         }
         return try {
             json.decodeFromString<T>(response.body)
         } catch (e: SerializationException) {
             throw PlaceSearchException("카카오 응답을 읽을 수 없습니다", e)
         }
+    }
+
+    /** 카카오 오류 본문(`{"errorType":..., "message":...}`)의 message를 붙여 원인을 알 수 있게 한다. */
+    private fun errorMessage(response: HttpResponse): String {
+        val detail = runCatching { json.decodeFromString<KakaoErrorBody>(response.body).message }.getOrNull()
+        return "카카오 API 오류(${response.status})" + (detail?.takeIf { it.isNotBlank() }?.let { ": $it" } ?: "")
     }
 
     private fun buildUrl(path: String, vararg params: Pair<String, String>): String =

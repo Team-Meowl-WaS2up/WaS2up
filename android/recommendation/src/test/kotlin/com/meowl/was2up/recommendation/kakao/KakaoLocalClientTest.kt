@@ -89,6 +89,14 @@ class KakaoLocalClientTest {
     }
 
     @Test
+    fun 오류_본문의_message를_예외_메시지에_포함한다() {
+        val body = """{"errorType":"NotAuthorizedError","message":"App(WaS2up) disabled OPEN_MAP_AND_LOCAL service."}"""
+        val t = FakeTransport { HttpResponse(403, body) }
+        val e = assertFailsWith<KakaoApiException> { runBlocking { client(t).searchStations(LatLng(37.5, 127.0), 3000, 15) } }
+        assertTrue(e.message!!.contains("OPEN_MAP_AND_LOCAL"))
+    }
+
+    @Test
     fun 네트워크_실패는_NETWORK로_감싼다() {
         val t = FakeTransport { throw IOException("offline") }
         val e = assertFailsWith<KakaoApiException> { runBlocking { client(t).searchRestaurants(LatLng(37.5, 127.0), 500, "초밥") } }

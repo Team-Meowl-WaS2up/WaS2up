@@ -72,3 +72,6 @@ internal data class KakaoAddressResponse(
     val meta: KakaoMeta = KakaoMeta(),
     val documents: List<KakaoAddressDoc> = emptyList(),
 )
+
+@Serializable
+internal data class KakaoErrorBody(val errorType: String = "", val message: String = "")
