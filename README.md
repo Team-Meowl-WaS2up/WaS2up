@@ -42,6 +42,11 @@ cp android/local.properties.example android/local.properties   # 카카오 키 �
 
 에뮬레이터는 `http://10.0.2.2:8080`, 실제 폰은 같은 Wi-Fi의 PC IP를 서버 주소로 쓴다.
 
+## 문서
+
+- [개발 컨벤션](docs/conventions.md)
+- [작업 분담과 PR 순서](docs/work-plan.md)
+
 ## 협업 규칙 (NFR-08)
 
 - 초기 세팅 이후 `main`에 직접 푸시하지 않는다. 기능 브랜치 → PR → 리뷰 후 병합.
