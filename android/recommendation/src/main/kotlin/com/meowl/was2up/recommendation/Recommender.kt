@@ -30,7 +30,8 @@ class Recommender(
         var usedRadius = 0
         var candidates = emptyList<Station>()
         for (radius in radii) {
-            val found = places.searchStations(center, radius, config.maxCandidates).distinct()
+            // 노선별로 나뉜 항목이 합쳐져 줄어드니 여유 있게 받아 온다.
+            val found = places.searchStations(center, radius, config.maxCandidates * RAW_FETCH_FACTOR).mergeByStation()
             if (found.isNotEmpty()) {
                 candidates = found.take(config.maxCandidates)
                 usedRadius = radius
@@ -83,6 +84,10 @@ class Recommender(
             }
 
         return RecommendationResult.Success(center, usedRadius, foodAvailable, ranked)
+    }
+
+    private companion object {
+        const val RAW_FETCH_FACTOR = 2
     }
 
     private class Scored(

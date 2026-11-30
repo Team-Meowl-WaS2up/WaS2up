@@ -7,7 +7,8 @@ data class RecommendationConfig(
     val maxCandidates: Int = 15,
     val shortlistSize: Int = 8,
     val foodRadiusM: Int = 500,
-    val foodCountCap: Int = 15,
+    /** 실제 서울 500m 반경 일치 수는 대체로 7~130이라, 15로 자르면 거의 모든 역이 상한에 닿아 구별이 안 된다. */
+    val foodCountCap: Int = 60,
     val keywordCap: Int = 5,
     /** 공평성에서 최장 거리의 비율. 나머지(1 - alpha)가 편차의 비율. */
     val alpha: Double = 0.5,

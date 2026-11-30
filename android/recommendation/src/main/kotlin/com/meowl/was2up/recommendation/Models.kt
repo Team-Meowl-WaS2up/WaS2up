@@ -3,7 +3,11 @@ package com.meowl.was2up.recommendation
 /** 위도(lat)와 경도(lng). 카카오 API의 x/y 변환은 kakao 패키지 한 곳에서만 한다. */
 data class LatLng(val lat: Double, val lng: Double)
 
-data class Station(val name: String, val location: LatLng)
+/**
+ * 지하철역. 카카오는 노선마다 따로 돌려주므로(`강남역 2호선`, `강남역 신분당선`) 추천에서는 역 이름([name])으로 합치고
+ * 노선은 [lines]에 모아 둔다.
+ */
+data class Station(val name: String, val location: LatLng, val lines: List<String> = emptyList())
 
 data class Restaurant(val name: String, val category: String)
 

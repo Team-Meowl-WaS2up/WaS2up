@@ -28,17 +28,23 @@ class KakaoLocalClient(
     private val json = Json { ignoreUnknownKeys = true; isLenient = true }
 
     override suspend fun searchStations(center: LatLng, radiusM: Int, limit: Int): List<Station> {
-        val url = buildUrl(
-            "/v2/local/search/category.json",
-            "category_group_code" to STATION_CODE,
-            *center.toParams(),
-            "radius" to radiusM.coerceIn(0, MAX_RADIUS_M).toString(),
-            "sort" to "distance",
-            "size" to limit.coerceIn(1, MAX_PAGE_SIZE).toString(),
-        )
-        return request<KakaoPlaceResponse>(url).documents.mapNotNull { d ->
-            d.toLatLng()?.let { Station(d.placeName, it) }
+        val wanted = limit.coerceIn(1, MAX_PAGE_SIZE * MAX_PAGES)
+        val stations = mutableListOf<Station>()
+        for (page in 1..MAX_PAGES) {
+            val url = buildUrl(
+                "/v2/local/search/category.json",
+                "category_group_code" to STATION_CODE,
+                *center.toParams(),
+                "radius" to radiusM.coerceIn(0, MAX_RADIUS_M).toString(),
+                "sort" to "distance",
+                "size" to MAX_PAGE_SIZE.toString(),
+                "page" to page.toString(),
+            )
+            val docs = request<KakaoPlaceResponse>(url).documents
+            docs.mapNotNullTo(stations) { d -> d.toLatLng()?.let { Station(d.placeName, it) } }
+            if (docs.size < MAX_PAGE_SIZE || stations.size >= wanted) break
         }
+        return stations.take(wanted)
     }
 
     override suspend fun searchRestaurants(center: LatLng, radiusM: Int, keyword: String): FoodSearchResult {
@@ -128,5 +134,7 @@ class KakaoLocalClient(
         const val RESTAURANT_CODE = "FD6"
         const val MAX_RADIUS_M = 20_000
         const val MAX_PAGE_SIZE = 15
+        /** 카카오 검색은 페이지당 15개, 최대 3페이지. */
+        const val MAX_PAGES = 3
     }
 }

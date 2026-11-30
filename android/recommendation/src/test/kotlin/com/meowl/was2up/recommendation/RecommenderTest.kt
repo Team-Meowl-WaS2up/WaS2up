@@ -83,21 +83,22 @@ class RecommenderTest {
 
     @Test
     fun 음식_일치가_많으면_공평성이_조금_낮은_역이_앞선다() {
-        val food = mapOf("동쪽역" to "초밥" to 15, "가운데역" to "초밥" to 0)
+        val food = mapOf("동쪽역" to "초밥" to 60, "가운데역" to "초밥" to 0)
         val input = RecommendationInput(starts, listOf(KeywordWeight("초밥", 2)))
         val r = success(recommend(FakePlaceSearchClient(stations, food), input))
         val byName = r.stations.associateBy { it.station.name }
-        assertEquals(15, byName.getValue("동쪽역").matchedCounts["초밥"])
+        assertEquals(60, byName.getValue("동쪽역").matchedCounts["초밥"])
         assertTrue(byName.getValue("동쪽역").score > byName.getValue("서쪽역").score)
         assertTrue(byName.getValue("동쪽역").foodScore > byName.getValue("가운데역").foodScore)
     }
 
     @Test
     fun 키워드_일치_수는_상한에서_자른다() {
-        val food = mapOf("가운데역" to "초밥" to 99)
+        val cap = RecommendationConfig().foodCountCap
+        val food = mapOf("가운데역" to "초밥" to cap + 40)
         val r = success(recommend(FakePlaceSearchClient(stations, food), RecommendationInput(starts, listOf(KeywordWeight("초밥", 1)))))
         val mid = r.stations.first { it.station.name == "가운데역" }
-        assertEquals(15, mid.matchedCounts["초밥"])
+        assertEquals(cap, mid.matchedCounts["초밥"])
         assertEquals(1.0, mid.foodScore, 1e-9)
     }
 
@@ -139,6 +140,28 @@ class RecommenderTest {
         val client = FakePlaceSearchClient(mapOf(3_000 to listOf(mid)))
         recommend(client, RecommendationInput(starts, kws))
         assertEquals(setOf("k8", "k7", "k6", "k5", "k4"), client.foodCalls.map { it.second }.toSet())
+    }
+
+    @Test
+    fun 노선별로_나뉜_같은_역은_하나의_후보로_합친다() {
+        val line2 = Station("가운데역 2호선", LatLng(37.5, 127.0001))
+        val shinbundang = Station("가운데역 신분당선", LatLng(37.5, 127.0002))
+        val other = Station("서쪽역 9호선", LatLng(37.5, 126.97))
+        val client = FakePlaceSearchClient(mapOf(3_000 to listOf(line2, shinbundang, other)))
+        val r = success(recommend(client, RecommendationInput(starts, listOf(KeywordWeight("초밥", 1)))))
+        assertEquals(listOf("가운데역", "서쪽역").sorted(), r.stations.map { it.station.name }.sorted())
+        assertEquals(listOf("2호선", "신분당선"), r.stations.first { it.station.name == "가운데역" }.station.lines)
+        assertEquals(2, client.foodCalls.size, "합친 역마다 한 번씩만 음식점을 검색한다")
+    }
+
+    @Test
+    fun 역_이름에서_노선을_분리한다() {
+        assertEquals("강남역" to "2호선", splitStationName("강남역 2호선"))
+        assertEquals("서울역" to "GTX-A", splitStationName("서울역 GTX-A"))
+        assertEquals("역삼역" to "2호선", splitStationName("역삼역 2호선"))
+        assertEquals("서울역" to null, splitStationName("서울역"))
+        assertEquals("남한산성입구(성남법원, 검찰청)역" to "8호선", splitStationName("남한산성입구(성남법원, 검찰청)역 8호선"))
+        assertEquals("판교" to null, splitStationName("판교"))
     }
 
     @Test

@@ -67,12 +67,35 @@ class KakaoLocalClientTest {
     }
 
     @Test
+    fun 후보를_15개보다_많이_원하면_다음_페이지도_가져온다() {
+        fun doc(i: Int) = """{"place_name":"역$i","category_name":"","address_name":"","x":"127.0","y":"37.5"}"""
+        val t = FakeTransport { url ->
+            val page = params(url)["page"]!!.toInt()
+            val docs = when (page) { 1 -> (1..15); 2 -> (16..22); else -> IntRange.EMPTY }.joinToString(",") { doc(it) }
+            HttpResponse(200, """{"meta":{},"documents":[$docs]}""")
+        }
+        val stations = runBlocking { client(t).searchStations(LatLng(37.5, 127.0), 3_000, 30) }
+        assertEquals(22, stations.size)
+        assertEquals(listOf("1", "2"), t.urls.map { params(it)["page"] }, "두 번째 페이지가 15개 미만이면 멈춘다")
+    }
+
+    @Test
+    fun 한_페이지로_충분하면_한_번만_호출한다() {
+        val body = """{"meta":{},"documents":[${(1..15).joinToString(",") { """{"place_name":"역$it","x":"127.0","y":"37.5"}""" }}]}"""
+        val t = FakeTransport { HttpResponse(200, body) }
+        val stations = runBlocking { client(t).searchStations(LatLng(37.5, 127.0), 3_000, 15) }
+        assertEquals(15, stations.size)
+        assertEquals(1, t.urls.size)
+    }
+
+    @Test
     fun 반경은_카카오_최대값_20000으로_자른다() {
         val t = FakeTransport { HttpResponse(200, """{"meta":{},"documents":[]}""") }
         runBlocking { client(t).searchStations(LatLng(37.5, 127.0), 50_000, 99) }
         val p = params(t.urls.single())
         assertEquals("20000", p["radius"])
         assertEquals("15", p["size"])
+        assertEquals("1", p["page"])
     }
 
     @Test
