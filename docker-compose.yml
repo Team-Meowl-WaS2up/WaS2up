@@ -1,0 +1,12 @@
+services:
+  db:
+    image: postgres:16
+    container_name: was2up-db
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-was2up}
+      POSTGRES_USER: ${POSTGRES_USER:?set in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set in .env}
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./.docker-data/postgres:/var/lib/postgresql/data

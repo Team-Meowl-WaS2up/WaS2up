@@ -1,0 +1,28 @@
+# OS / IDE
+.DS_Store
+.idea/
+*.iml
+
+# Secrets (NFR-04) - never commit real values
+local.properties
+.env
+*.jks
+*.keystore
+server/src/main/resources/application-local.yml
+
+# Android
+android/.gradle/
+android/build/
+android/app/build/
+android/captures/
+android/.externalNativeBuild/
+android/.cxx/
+
+# Server (Spring Boot / Gradle)
+server/.gradle/
+server/build/
+server/out/
+server/bin/
+
+# Docker volumes
+.docker-data/
