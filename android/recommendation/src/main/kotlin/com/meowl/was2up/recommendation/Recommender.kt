@@ -5,6 +5,7 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
+import kotlin.math.ln
 
 /**
  * 중간 지점 추천(SRS 5장). Android에 의존하지 않는 순수 Kotlin이며 외부 호출은 [PlaceSearchClient] 뒤에 있다.
@@ -107,12 +108,17 @@ class Recommender(
             .sortedWith(compareByDescending<KeywordWeight> { it.weight }.thenBy { it.keyword })
             .take(config.keywordCap)
 
-    /** 키워드 가중합을 0~1로 맞춘다. 키워드가 없으면 0. */
+    /**
+     * 키워드별 `ln(1+n) / ln(1+cap)`(0~1)의 가중 평균. 키워드가 없으면 0.
+     * 식당이 충분히 많으면 더 늘어도 차이가 작고(54곳 vs 124곳), 적을 때의 차이(7곳 vs 19곳)는 크게 반영해
+     * 번화가 쏠림을 줄인다. 일치 수 0이면 0, 상한이면 1이다.
+     */
     private fun foodScore(keywords: List<KeywordWeight>, counts: Map<String, Int>): Double {
         val totalWeight = keywords.sumOf { it.weight }
         if (totalWeight == 0) return 0.0
-        val got = keywords.sumOf { (counts[it.keyword] ?: 0) * it.weight.toDouble() }
-        return got / (config.foodCountCap * totalWeight.toDouble())
+        val scale = ln(1.0 + config.foodCountCap)
+        val got = keywords.sumOf { ln(1.0 + (counts[it.keyword] ?: 0)) / scale * it.weight }
+        return got / totalWeight
     }
 
     /** 역마다 키워드별 음식점을 동시에 검색한다. 하나라도 실패하면 null(공평성 순위로 대체). */

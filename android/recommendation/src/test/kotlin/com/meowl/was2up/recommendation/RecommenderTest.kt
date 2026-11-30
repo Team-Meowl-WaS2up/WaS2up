@@ -83,13 +83,33 @@ class RecommenderTest {
 
     @Test
     fun 음식_일치가_많으면_공평성이_조금_낮은_역이_앞선다() {
-        val food = mapOf("동쪽역" to "초밥" to 60, "가운데역" to "초밥" to 0)
+        val food = mapOf("동쪽역" to "초밥" to RecommendationConfig().foodCountCap, "가운데역" to "초밥" to 0)
         val input = RecommendationInput(starts, listOf(KeywordWeight("초밥", 2)))
         val r = success(recommend(FakePlaceSearchClient(stations, food), input))
         val byName = r.stations.associateBy { it.station.name }
-        assertEquals(60, byName.getValue("동쪽역").matchedCounts["초밥"])
+        assertEquals(RecommendationConfig().foodCountCap, byName.getValue("동쪽역").matchedCounts["초밥"])
         assertTrue(byName.getValue("동쪽역").score > byName.getValue("서쪽역").score)
         assertTrue(byName.getValue("동쪽역").foodScore > byName.getValue("가운데역").foodScore)
+    }
+
+    @Test
+    fun 음식_점수는_로그_스케일이라_적을_때의_차이가_많을_때의_차이보다_크다() {
+        fun score(n: Int): Double {
+            val client = FakePlaceSearchClient(mapOf(3_000 to listOf(mid)), mapOf("가운데역" to "초밥" to n))
+            return success(recommend(client, RecommendationInput(starts, listOf(KeywordWeight("초밥", 1))))).stations.single().foodScore
+        }
+        assertEquals(0.0, score(0), 1e-9)
+        assertTrue(score(19) - score(7) > score(124) - score(54), "7→19곳 차이가 54→124곳 차이보다 커야 한다")
+        assertTrue(score(7) < score(19) && score(19) < score(54) && score(54) < score(124))
+        assertEquals(1.0, score(RecommendationConfig().foodCountCap), 1e-9)
+    }
+
+    @Test
+    fun 키워드_점수는_가중치로_평균한다() {
+        val food = mapOf("가운데역" to "초밥" to 130, "가운데역" to "고기" to 0)
+        val client = FakePlaceSearchClient(mapOf(3_000 to listOf(mid)), food)
+        val r = success(recommend(client, RecommendationInput(starts, listOf(KeywordWeight("초밥", 3), KeywordWeight("고기", 1)))))
+        assertEquals(0.75, r.stations.single().foodScore, 1e-9)
     }
 
     @Test
