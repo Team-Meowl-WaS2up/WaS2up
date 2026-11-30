@@ -1,0 +1,126 @@
+package com.meowl.was2up.recommendation.kakao
+
+import com.meowl.was2up.recommendation.FoodSearchResult
+import com.meowl.was2up.recommendation.LatLng
+import com.meowl.was2up.recommendation.PlaceSearchClient
+import com.meowl.was2up.recommendation.PlaceSearchException
+import com.meowl.was2up.recommendation.Restaurant
+import com.meowl.was2up.recommendation.Station
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.Json
+import java.io.IOException
+import java.net.URLEncoder
+
+/**
+ * 카카오 Local REST API 클라이언트. 추천용 [PlaceSearchClient]와 주소·장소 검색용 [AddressSearchClient]를 함께 구현한다.
+ * 키는 `local.properties`에서 읽어 넘기고 코드에 쓰지 않는다(NFR-04).
+ *
+ * 카카오 API는 x가 경도, y가 위도다. 그 변환은 이 파일의 [toParams]와 [toLatLng] 두 곳에서만 한다.
+ */
+class KakaoLocalClient(
+    private val restApiKey: String,
+    private val transport: HttpTransport = UrlConnectionTransport(),
+    private val baseUrl: String = "https://dapi.kakao.com",
+) : PlaceSearchClient, AddressSearchClient {
+
+    private val json = Json { ignoreUnknownKeys = true; isLenient = true }
+
+    override suspend fun searchStations(center: LatLng, radiusM: Int, limit: Int): List<Station> {
+        val url = buildUrl(
+            "/v2/local/search/category.json",
+            "category_group_code" to STATION_CODE,
+            *center.toParams(),
+            "radius" to radiusM.coerceIn(0, MAX_RADIUS_M).toString(),
+            "sort" to "distance",
+            "size" to limit.coerceIn(1, MAX_PAGE_SIZE).toString(),
+        )
+        return request<KakaoPlaceResponse>(url).documents.mapNotNull { d ->
+            d.toLatLng()?.let { Station(d.placeName, it) }
+        }
+    }
+
+    override suspend fun searchRestaurants(center: LatLng, radiusM: Int, keyword: String): FoodSearchResult {
+        val url = buildUrl(
+            "/v2/local/search/keyword.json",
+            "query" to keyword,
+            "category_group_code" to RESTAURANT_CODE,
+            *center.toParams(),
+            "radius" to radiusM.coerceIn(0, MAX_RADIUS_M).toString(),
+            "sort" to "distance",
+            "size" to MAX_PAGE_SIZE.toString(),
+        )
+        val res = request<KakaoPlaceResponse>(url)
+        return FoodSearchResult(
+            totalCount = res.meta.totalCount,
+            restaurants = res.documents.map { Restaurant(it.placeName, it.categoryName) },
+        )
+    }
+
+    override suspend fun search(query: String, near: LatLng?, limit: Int): List<PlaceResult> {
+        val q = query.trim()
+        if (q.isEmpty()) return emptyList()
+        val size = limit.coerceIn(1, MAX_PAGE_SIZE).toString()
+
+        val addresses = request<KakaoAddressResponse>(
+            buildUrl("/v2/local/search/address.json", "query" to q, "size" to size),
+        ).documents.mapNotNull { d ->
+            val loc = parseLatLng(d.x, d.y) ?: return@mapNotNull null
+            PlaceResult(d.roadAddress?.buildingName?.ifBlank { null } ?: d.addressName, d.addressName, loc)
+        }
+
+        val places = request<KakaoPlaceResponse>(
+            buildUrl(
+                "/v2/local/search/keyword.json",
+                "query" to q,
+                "size" to size,
+                *(near?.let { arrayOf(*it.toParams(), "sort" to "distance") } ?: emptyArray()),
+            ),
+        ).documents.mapNotNull { d ->
+            val loc = d.toLatLng() ?: return@mapNotNull null
+            PlaceResult(d.placeName, d.roadAddressName.ifBlank { d.addressName }, loc)
+        }
+
+        // 주소 일치를 먼저, 이어서 장소명 일치. 같은 지점·이름은 한 번만.
+        return (addresses + places).distinctBy { it.name to it.location }.take(limit)
+    }
+
+    private suspend inline fun <reified T> request(url: String): T {
+        val response = try {
+            withContext(Dispatchers.IO) { transport.get(url, mapOf("Authorization" to "KakaoAK $restApiKey")) }
+        } catch (e: IOException) {
+            throw KakaoApiException(0, "네트워크 연결에 실패했습니다", e)
+        }
+        if (response.status !in 200..299) {
+            throw KakaoApiException(response.status, "카카오 API 오류(${response.status})")
+        }
+        return try {
+            json.decodeFromString<T>(response.body)
+        } catch (e: SerializationException) {
+            throw PlaceSearchException("카카오 응답을 읽을 수 없습니다", e)
+        }
+    }
+
+    private fun buildUrl(path: String, vararg params: Pair<String, String>): String =
+        baseUrl + path + "?" + params.joinToString("&") { (k, v) -> "$k=${URLEncoder.encode(v, "UTF-8")}" }
+
+    /** 카카오 규격: x = 경도, y = 위도. */
+    private fun LatLng.toParams(): Array<Pair<String, String>> =
+        arrayOf("x" to lng.toString(), "y" to lat.toString())
+
+    private fun KakaoPlaceDoc.toLatLng(): LatLng? = parseLatLng(x, y)
+
+    private fun parseLatLng(x: String, y: String): LatLng? {
+        val lng = x.toDoubleOrNull() ?: return null
+        val lat = y.toDoubleOrNull() ?: return null
+        return LatLng(lat, lng)
+    }
+
+    private companion object {
+        const val STATION_CODE = "SW8"
+        const val RESTAURANT_CODE = "FD6"
+        const val MAX_RADIUS_M = 20_000
+        const val MAX_PAGE_SIZE = 15
+    }
+}
