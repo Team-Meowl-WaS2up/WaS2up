@@ -46,13 +46,15 @@
 ## 5. Android (`android/`)
 
 - 구조: 기능별 패키지(`auth`, `appointment`, `recommendation`, `settings`, `common`) 안에 `ui`, `data`, `domain`을 둔다.
-- 패턴: MVVM. Compose 또는 View 중 하나로 통일한다(팀 결정 필요, 6절 참조). 상태는 `ViewModel`의 `StateFlow`로 노출한다.
+- 패턴: MVVM, UI는 Jetpack Compose(Material 3)로 통일한다. 상태는 `ViewModel`의 `StateFlow`로 노출한다.
+- DI: Hilt. 화면 ViewModel은 `@HiltViewModel`로 만들고 화면에서 `hiltViewModel()`로 받는다.
+- 내비게이션: Navigation Compose의 타입 안전 경로(`navigation/Routes.kt`)를 쓴다. 새 화면은 경로를 추가하고 `Was2upNavHost`에 등록한다.
 - 비동기: Kotlin Coroutines. 네트워크와 디스크 작업은 `Dispatchers.IO`로 하고 메인 스레드에서 하지 않는다(NFR-03).
-- 네트워크: Retrofit과 JSON 직렬화 라이브러리 하나로 통일한다. 토큰 첨부는 인터셉터 한 곳에서 한다.
+- 네트워크: Retrofit과 kotlinx.serialization으로 통일한다. 토큰 첨부는 인터셉터 한 곳에서 한다.
 - 화면 문구는 모두 `strings.xml`에 둔다. 한국어가 기본이다(NFR-10).
-- 색·글꼴·모서리는 SRS 6.3 테마 값을 `colors.xml`, 테마 파일에 정의해 쓴다. 화면 코드에 색 코드를 직접 쓰지 않는다.
+- 색·글꼴·모서리는 SRS 6.3 테마 값을 `common/ui/theme`(`Color.kt`, `Type.kt`, `Shape.kt`)에 정의하고 `MaterialTheme`으로 쓴다. 간격·크기는 `Dimens`를 쓴다. 화면 코드에 색 코드나 숫자 dp를 직접 쓰지 않는다. Compose 밖(창 배경, 런처 아이콘)에서 쓰는 색만 `colors.xml`에 둔다.
 - 터치 영역 48dp 이상, 본문 14sp 이상을 지킨다(NFR-11).
-- 모든 화면은 로딩, 빈 목록, 오류(재시도 버튼) 상태를 가진다(6.4, NFR-06).
+- 모든 화면은 로딩, 빈 목록, 오류(재시도 버튼) 상태를 가진다(6.4, NFR-06). `common/ui/UiState`와 `StateContent`를 쓴다.
 - 추천 모듈(`android/recommendation`)은 순수 Kotlin/JVM 모듈이다. Android 클래스를 import하지 않고, 카카오 호출은 인터페이스 뒤에 둔다(NFR-07).
 - 추천 상수는 `RecommendationConfig` 한 곳에서만 정의한다(5.3).
 - 리소스 이름: 레이아웃 `screen_home`, `item_appointment_card`, 문자열 `home_title`처럼 `영역_용도`로 짓는다.
@@ -80,9 +82,6 @@
 
 | 항목 | 제안 |
 | --- | --- |
-| Android UI 도구 | Jetpack Compose로 통일(세 명 모두 Android Studio 경험은 있으나 Compose 경험은 팀에서 확인) |
-| DI | Hilt |
 | 서버 언어 | Kotlin(앱과 같은 언어, 모델 공유 없음에도 문법 통일) 또는 Java. SRS 10장 2번을 따라 확정 |
-| Retrofit 직렬화 | kotlinx.serialization |
 
 위 항목은 PR에서 확정하고 이 표를 지운 뒤 해당 절에 반영한다.
