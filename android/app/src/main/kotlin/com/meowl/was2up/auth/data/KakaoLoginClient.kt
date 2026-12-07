@@ -1,0 +1,62 @@
+package com.meowl.was2up.auth.data
+
+import android.content.Context
+import com.kakao.sdk.common.model.ClientError
+import com.kakao.sdk.common.model.ClientErrorCause
+import com.kakao.sdk.user.UserApiClient
+import com.meowl.was2up.common.network.AppError
+import kotlinx.coroutines.suspendCancellableCoroutine
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlin.coroutines.resume
+
+/** 카카오 로그인 SDK 앞의 얇은 경계. 테스트에서는 가짜로 바꾼다. */
+interface KakaoLoginClient {
+    /**
+     * 카카오로 로그인해 카카오 액세스 토큰을 돌려준다. 카카오톡이 있으면 카카오톡으로, 없으면 카카오 계정(웹)으로 한다.
+     * [activityContext]는 로그인 화면을 띄울 Activity여야 한다.
+     * 사용자가 취소하면 [AppError.Kind.CANCELLED]를 던진다.
+     */
+    suspend fun login(activityContext: Context): String
+
+    /** 카카오 쪽 로그인 상태를 지운다. 실패해도 앱 로그아웃은 막지 않는다. */
+    suspend fun logout()
+}
+
+@Singleton
+class KakaoSdkLoginClient @Inject constructor() : KakaoLoginClient {
+    override suspend fun login(activityContext: Context): String {
+        val client = UserApiClient.instance
+        if (client.isKakaoTalkLoginAvailable(activityContext)) {
+            try {
+                return loginWith { callback -> client.loginWithKakaoTalk(activityContext, callback = callback) }
+            } catch (e: AppError) {
+                // 카카오톡 로그인에서 사용자가 취소했다면 다시 묻지 않는다. 그 외(앱 연결 실패 등)는 계정 로그인으로 넘어간다.
+                if (e.kind == AppError.Kind.CANCELLED) throw e
+            }
+        }
+        return loginWith { callback -> client.loginWithKakaoAccount(activityContext, callback = callback) }
+    }
+
+    override suspend fun logout() {
+        suspendCancellableCoroutine { cont ->
+            UserApiClient.instance.logout { cont.resume(Unit) }
+        }
+    }
+
+    private suspend fun loginWith(
+        start: ((com.kakao.sdk.auth.model.OAuthToken?, Throwable?) -> Unit) -> Unit,
+    ): String = suspendCancellableCoroutine { cont ->
+        start { token, error ->
+            when {
+                error is ClientError && error.reason == ClientErrorCause.Cancelled ->
+                    cont.resumeWith(Result.failure(AppError(AppError.Kind.CANCELLED, cause = error)))
+                error != null -> cont.resumeWith(
+                    Result.failure(AppError(AppError.Kind.UNKNOWN, message = error.message, cause = error)),
+                )
+                token != null -> cont.resume(token.accessToken)
+                else -> cont.resumeWith(Result.failure(AppError(AppError.Kind.UNKNOWN, message = "카카오 로그인 결과가 없습니다")))
+            }
+        }
+    }
+}

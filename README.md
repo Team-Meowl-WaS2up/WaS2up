@@ -91,6 +91,8 @@ cd android && ./gradlew :app:assembleDebug
 ```
 
 compileSdk 37.1이 필요하다(없으면 첫 빌드 때 SDK Manager가 받는다). JDK는 Android Studio 내장 JDK(17 이상)면 된다.
+`SDK location not found`가 나오면 `ANDROID_HOME`(또는 `local.properties`의 `sdk.dir`)을 설정한다. 명령줄에서 `jlink` 오류가 나면(GraalVM 등) `JAVA_HOME`을 Android Studio 내장 JDK(`.../Android Studio.app/Contents/jbr/Contents/Home`)로 지정한다.
+`KAKAO_NATIVE_APP_KEY`는 카카오 로그인, `KAKAO_REST_API_KEY`는 역·식당 검색에 쓴다. 단위 테스트: `cd android && ./gradlew :app:testDebugUnitTest`.
 
 ## 문서
 
