@@ -22,6 +22,12 @@ data class UpdateProfileRequest(
     val homeLng: Double,
 )
 
+/** 초대할 사용자를 찾는 검색 결과. 주소 같은 개인 정보는 담지 않는다. */
+data class UserSearchResponse(
+    val id: Long,
+    val nickname: String,
+)
+
 /** 프로필 입력 전에는 닉네임과 집 주소가 null이다. */
 data class UserResponse(
     val id: Long,

@@ -21,6 +21,11 @@ data class UpdateAppointmentRequest(
     val startsAt: Instant? = null,
 )
 
+/** 약속에 사용자를 초대한다(FR-A-07). 수락 단계 없이 바로 참여자가 된다. */
+data class InviteParticipantRequest(
+    val userId: Long,
+)
+
 /** 홈 목록의 카드 한 장(FR-A-02). */
 data class AppointmentSummaryResponse(
     val id: Long,
