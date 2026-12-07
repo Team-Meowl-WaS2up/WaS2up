@@ -20,6 +20,9 @@ interface ParticipantKeywordRow {
 interface ParticipantKeywordRepository : JpaRepository<ParticipantKeyword, Long> {
     fun findByParticipantId(participantId: Long): List<ParticipantKeyword>
 
+    /** 참여자를 지우기 전에 그 사람의 키워드를 먼저 지운다. */
+    fun deleteByParticipantId(participantId: Long)
+
     @Query(
         """
         select p.appointment.id as appointmentId, k.keyword as keyword
