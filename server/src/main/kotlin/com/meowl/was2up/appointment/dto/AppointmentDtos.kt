@@ -2,6 +2,8 @@ package com.meowl.was2up.appointment.dto
 
 import com.fasterxml.jackson.annotation.JsonProperty
 import com.meowl.was2up.appointment.entity.AppointmentPhase
+import jakarta.validation.constraints.DecimalMax
+import jakarta.validation.constraints.DecimalMin
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.Size
 import java.time.Instant
@@ -24,6 +26,26 @@ data class UpdateAppointmentRequest(
 /** 약속에 사용자를 초대한다(FR-A-07). 수락 단계 없이 바로 참여자가 된다. */
 data class InviteParticipantRequest(
     val userId: Long,
+)
+
+/**
+ * 내 출발지와 음식 키워드를 한 번에 통째로 교체한다(FR-A-08, FR-A-09).
+ * 출발지를 비우려면 `startLat`, `startLng`를 null로 보낸다(그러면 앱이 집 좌표를 쓴다). 둘은 함께 있거나 함께 없어야 한다.
+ */
+data class UpdateMyParticipationRequest(
+    @field:Size(max = 100)
+    val startLabel: String? = null,
+    @field:Size(max = 255)
+    val startAddress: String? = null,
+    @field:DecimalMin("-90.0")
+    @field:DecimalMax("90.0")
+    val startLat: Double? = null,
+    @field:DecimalMin("-180.0")
+    @field:DecimalMax("180.0")
+    val startLng: Double? = null,
+    /** 필수다. 빈 목록을 보내면 키워드를 모두 지운다. */
+    @field:Size(max = 20)
+    val keywords: List<String>,
 )
 
 /** 홈 목록의 카드 한 장(FR-A-02). */
