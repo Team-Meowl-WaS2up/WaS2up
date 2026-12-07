@@ -32,7 +32,16 @@ docker compose up -d
 
 ### 2. 서버
 
-`server/` 프로젝트 생성 후 채운다. 서버는 `localhost:8080`, 비밀 값은 환경 변수로 읽는다(`.env.example` 참고).
+Kotlin + Spring Boot, JDK 17. 서버는 `localhost:8080`에서 뜨고, DB 계정은 저장소 루트의 `.env`(또는 같은 이름의 환경 변수)에서 읽는다(`.env.example` 참고).
+
+```bash
+cd server
+./gradlew bootRun       # Windows PowerShell: .\gradlew.bat bootRun
+```
+
+- 헬스 체크: `GET http://localhost:8080/api/v1/health` → `{"status":"UP"}` (DB가 꺼져 있으면 503 `DOWN`)
+- 테스트: `./gradlew test` (Docker가 켜져 있어야 한다. PostgreSQL 컨테이너를 자동으로 띄운다)
+- 오류 응답은 항상 `{ "code": "...", "message": "..." }` 형태다.
 
 ### 3. 앱
 

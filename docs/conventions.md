@@ -36,7 +36,7 @@
 
 ## 4. Kotlin 공통
 
-- Kotlin 공식 코딩 컨벤션을 따르고, 포맷은 ktlint(Android Studio 기본 포맷터 설정 포함)로 맞춘다.
+- Kotlin 공식 코딩 컨벤션을 따르고, 포맷은 IDE 기본 포맷터(`Ctrl+Alt+L`)로 맞춘다. 서버는 `server/.editorconfig`를 읽는다. (ktlint 플러그인은 Kotlin 2.4와 맞지 않아 쓰지 않는다.)
 - 이름: 클래스 `PascalCase`, 함수·변수 `camelCase`, 상수 `UPPER_SNAKE_CASE`, 패키지 소문자.
 - `!!`는 쓰지 않는다. null은 `?.`, `?:`, 명시적 검사로 다룬다.
 - 기본은 `val`, 불변 `data class`를 쓴다. 매직 넘버는 이름 있는 상수나 설정 객체로 뺀다.
@@ -59,7 +59,7 @@
 
 ## 6. 서버 (`server/`)
 
-- Spring Boot, Gradle, PostgreSQL. 패키지는 도메인별로 `user`, `appointment`, `recommendation`, `auth`, `common`을 두고 각각 `controller`, `service`, `repository`, `dto`, `entity`로 나눈다.
+- Kotlin, Spring Boot, Gradle(Kotlin DSL), PostgreSQL, JDK 17. 패키지는 도메인별로 `user`, `appointment`, `recommendation`, `auth`, `common`을 두고 각각 `controller`, `service`, `repository`, `dto`, `entity`로 나눈다.
 - 컨트롤러는 요청 검증과 응답 변환만 하고, 규칙은 서비스에 둔다. 엔티티를 API로 직접 반환하지 않고 DTO를 쓴다.
 - 스키마는 마이그레이션 파일(Flyway)로 관리하고, 스키마 변경 PR에는 SRS 7장 수정도 포함한다.
 - API는 `/api/v1`, JSON, 필드는 `camelCase`, 경로는 복수형 명사를 쓴다(7.3).
@@ -82,7 +82,6 @@
 | --- | --- |
 | Android UI 도구 | Jetpack Compose로 통일(세 명 모두 Android Studio 경험은 있으나 Compose 경험은 팀에서 확인) |
 | DI | Hilt |
-| 서버 언어 | Kotlin(앱과 같은 언어, 모델 공유 없음에도 문법 통일) 또는 Java. SRS 10장 2번을 따라 확정 |
 | Retrofit 직렬화 | kotlinx.serialization |
 
 위 항목은 PR에서 확정하고 이 표를 지운 뒤 해당 절에 반영한다.
