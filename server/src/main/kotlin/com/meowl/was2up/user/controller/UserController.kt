@@ -1,5 +1,6 @@
 package com.meowl.was2up.user.controller
 
+import com.meowl.was2up.auth.controller.userId
 import com.meowl.was2up.user.dto.UpdateProfileRequest
 import com.meowl.was2up.user.dto.UserResponse
 import com.meowl.was2up.user.service.UserService
@@ -20,13 +21,11 @@ class UserController(
     @GetMapping("/me")
     fun getMe(
         @AuthenticationPrincipal jwt: Jwt,
-    ): UserResponse = userService.getMe(userId(jwt))
+    ): UserResponse = userService.getMe(jwt.userId())
 
     @PutMapping("/me")
     fun updateMe(
         @AuthenticationPrincipal jwt: Jwt,
         @Valid @RequestBody request: UpdateProfileRequest,
-    ): UserResponse = userService.updateMe(userId(jwt), request)
-
-    private fun userId(jwt: Jwt): Long = requireNotNull(jwt.subject) { "토큰에 사용자 id(sub)가 없습니다." }.toLong()
+    ): UserResponse = userService.updateMe(jwt.userId(), request)
 }
