@@ -1,0 +1,38 @@
+spring:
+  application:
+    name: was2up-server
+  config:
+    # 로컬 실행 시 저장소 루트의 .env(POSTGRES_USER 등)를 그대로 읽는다. 없으면 건너뛴다.
+    # 실제 환경 변수가 있으면 그 값이 우선한다.
+    import: optional:file:../.env[.properties]
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/${POSTGRES_DB:was2up}}
+    username: ${POSTGRES_USER}
+    password: ${POSTGRES_PASSWORD}
+  jpa:
+    open-in-view: false
+    hibernate:
+      # 스키마는 Flyway만 만든다. Hibernate는 엔티티와 스키마가 맞는지만 검사한다.
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  flyway:
+    locations: classpath:db/migration
+  jackson:
+    time-zone: UTC
+
+server:
+  port: 8080
+
+management:
+  endpoints:
+    web:
+      # 헬스 체크를 앱 API와 같은 접두사로 노출한다: GET /api/v1/health
+      base-path: /api/v1
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
