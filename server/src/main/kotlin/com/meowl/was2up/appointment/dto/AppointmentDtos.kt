@@ -14,6 +14,13 @@ data class CreateAppointmentRequest(
     val startsAt: Instant,
 )
 
+/** 약속 수정(FR-A-04). 보낸 항목만 바꾸고, 둘 다 없으면 400이다. */
+data class UpdateAppointmentRequest(
+    @field:Size(max = 100)
+    val title: String? = null,
+    val startsAt: Instant? = null,
+)
+
 /** 홈 목록의 카드 한 장(FR-A-02). */
 data class AppointmentSummaryResponse(
     val id: Long,

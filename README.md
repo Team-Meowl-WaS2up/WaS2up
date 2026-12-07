@@ -58,6 +58,9 @@ cd server
   `id, title, startsAt, status, keywords(합집합), invitedCount, hostNickname`. upcoming은 가까운 순, past는 최근 순.
 - `GET /api/v1/appointments/{id}`: 상세. 참여자만 볼 수 있다(아니면 403, 없으면 404 `APPOINTMENT_NOT_FOUND`).
   `participants[]`(`userId, nickname, isHost, start{label,address,lat,lng}|null, keywords[]`)와 `recommendations[]`(순위 순, 추천 전에는 빈 배열)를 포함한다.
+- `PATCH /api/v1/appointments/{id}` `{ "title"?, "startsAt"? }`: 보낸 항목만 수정, 상세 응답. **주선자만**(아니면 403). 둘 다 없거나 지난 시각이면 400.
+- `POST /api/v1/appointments/{id}/cancel`: 취소, 상세 응답. **주선자만**. 데이터는 지우지 않고 `status`만 `CANCELED`가 된다.
+- 이미 취소된 약속을 수정하거나 다시 취소하면 409 `APPOINTMENT_CANCELED`.
 - `status`는 서버가 계산한다: `UPCOMING`(취소 안 됨, 시작 전), `PAST`(취소 안 됨, 시작 시각이 지남), `CANCELED`(취소됨, past 목록에 나온다).
 - 시각은 모두 UTC ISO-8601이고, 표시 시 앱이 `Asia/Seoul`로 바꾼다.
 
