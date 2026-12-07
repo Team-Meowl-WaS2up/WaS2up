@@ -1,0 +1,21 @@
+package com.meowl.was2up.common.error
+
+import org.springframework.http.HttpStatus
+
+/**
+ * API 오류 코드(SRS 7.4). 응답의 `code`는 enum 이름 그대로 나간다.
+ * 도메인 오류(예: `APPOINTMENT_NOT_FOUND`)는 해당 기능 PR에서 이 enum에 추가한다.
+ */
+enum class ErrorCode(
+    val status: HttpStatus,
+    val defaultMessage: String,
+) {
+    INVALID_REQUEST(HttpStatus.BAD_REQUEST, "요청 형식이 올바르지 않습니다."),
+    UNAUTHORIZED(HttpStatus.UNAUTHORIZED, "로그인이 필요합니다."),
+    FORBIDDEN(HttpStatus.FORBIDDEN, "권한이 없습니다."),
+    NOT_FOUND(HttpStatus.NOT_FOUND, "요청한 자원을 찾을 수 없습니다."),
+    CONFLICT(HttpStatus.CONFLICT, "현재 상태와 충돌하는 요청입니다."),
+
+    /** 예상하지 못한 서버 오류 전용. 서비스 코드에서 직접 던지지 않는다. */
+    INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "서버 오류가 발생했습니다."),
+}
