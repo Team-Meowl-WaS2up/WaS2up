@@ -23,6 +23,12 @@ spring:
   jackson:
     time-zone: UTC
 
+app:
+  jwt:
+    # 32자 이상. 비어 있거나 짧으면 서버가 시작되지 않는다. 값은 환경 변수(.env)로만 준다.
+    secret: ${JWT_SECRET}
+    expiration-days: 21
+
 server:
   port: 8080
 
