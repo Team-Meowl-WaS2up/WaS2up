@@ -1,10 +1,12 @@
 package com.meowl.was2up
 
+import com.meowl.was2up.auth.service.JwtTokenProvider
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
 import org.springframework.context.annotation.Import
+import org.springframework.http.HttpHeaders
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath
@@ -17,17 +19,27 @@ class HealthCheckTest {
     @Autowired
     lateinit var mockMvc: MockMvc
 
+    @Autowired
+    lateinit var tokenProvider: JwtTokenProvider
+
     @Test
-    fun `DB가 연결돼 있으면 헬스 체크가 UP이다`() {
+    fun `로그인하지 않아도 헬스 체크는 UP이다`() {
         mockMvc.perform(get("/api/v1/health"))
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.status").value("UP"))
     }
 
     @Test
-    fun `없는 경로는 NOT_FOUND 오류 형식으로 응답한다`() {
-        mockMvc.perform(get("/api/v1/nothing"))
+    fun `로그인한 사용자가 없는 경로를 부르면 NOT_FOUND 오류 형식으로 응답한다`() {
+        mockMvc.perform(get("/api/v1/nothing").header(HttpHeaders.AUTHORIZATION, "Bearer ${tokenProvider.issue(1L)}"))
             .andExpect(status().isNotFound)
             .andExpect(jsonPath("$.code").value("NOT_FOUND"))
+    }
+
+    @Test
+    fun `로그인하지 않고 없는 경로를 불러도 UNAUTHORIZED 오류 형식으로 응답한다`() {
+        mockMvc.perform(get("/api/v1/nothing"))
+            .andExpect(status().isUnauthorized)
+            .andExpect(jsonPath("$.code").value("UNAUTHORIZED"))
     }
 }
