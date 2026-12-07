@@ -12,7 +12,24 @@
     <string name="common_in_progress">준비 중인 화면이에요</string>
 
     <!-- 화면 제목 (SCR-01~08) -->
-    <string name="login_title">로그인</string>
+    <string name="profile_title">프로필 입력</string>
+
+    <!-- 로그인·프로필 (SCR-01, FR-U-01, FR-U-02) -->
+    <string name="login_tagline">친구들과 공평한 중간 지점을 찾아\n약속 장소와 맛집을 추천해 드려요.</string>
+    <string name="login_kakao">카카오 로그인</string>
+    <string name="profile_intro">친구가 나를 찾을 닉네임과, 출발지를 따로 정하지 않았을 때 쓸 집 주소를 알려 주세요.</string>
+    <string name="profile_nickname_label">닉네임</string>
+    <string name="profile_nickname_help">친구가 초대할 때 이 이름으로 찾아요 (%1$d/%2$d)</string>
+    <string name="profile_nickname_taken">이미 쓰고 있는 닉네임이에요. 다른 닉네임을 입력해 주세요.</string>
+    <string name="profile_home_label">집 주소</string>
+    <string name="profile_home_empty">아직 입력하지 않았어요</string>
+    <string name="profile_home_help">주소는 다른 사람에게 보이지 않아요.</string>
+    <string name="profile_home_search">주소 검색</string>
+    <string name="profile_home_change">주소 변경</string>
+    <string name="profile_save">시작하기</string>
+    <string name="profile_saving">저장하는 중…</string>
+
+    <!-- 화면 제목 (SCR-02~08) -->
     <string name="home_title">내 약속</string>
     <string name="appointment_detail_title">약속 상세</string>
     <string name="appointment_create_title">약속 만들기</string>

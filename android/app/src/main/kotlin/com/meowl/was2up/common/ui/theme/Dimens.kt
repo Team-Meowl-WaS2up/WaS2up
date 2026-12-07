@@ -10,6 +10,14 @@ object Dimens {
     val SpacingLg = 24.dp
     val SpacingXl = 32.dp
 
+    val LogoSize = 96.dp
+
+    /** 카카오 로그인 버튼 높이(카카오 디자인 가이드 권장 크기). */
+    val KakaoButtonHeight = 52.dp
+
+    val ProgressSizeSmall = 20.dp
+    val ProgressStrokeSmall = 2.dp
+
     /** 화면 좌우 여백. */
     val ScreenPadding = 20.dp
 
