@@ -2,45 +2,69 @@ package com.meowl.was2up.appointment.domain
 
 import java.time.Instant
 
-/** 서버에 저장되는 약속 상태(SRS 7.1). 화면의 예정·지난 구분은 [phaseAt]으로 계산한다. */
-enum class AppointmentStatus { ACTIVE, CANCELED }
+/** 화면에 보이는 약속 상태(FR-A-10). 서버가 저장 상태와 시작 시각으로 계산해 내려준다. */
+enum class AppointmentPhase { UPCOMING, PAST, CANCELED }
 
-data class Participant(
-    val userId: Long,
-    val nickname: String,
-    val isHost: Boolean,
-)
+/** 홈 목록 필터. 서버 `GET /appointments?filter=`와 같다. PAST에는 취소된 약속도 들어간다. */
+enum class AppointmentFilter { UPCOMING, PAST }
 
-data class Appointment(
+/** 홈 목록의 카드 한 장(서버 AppointmentSummaryResponse). */
+data class AppointmentSummary(
     val id: Long,
     val title: String,
     val startsAt: Instant,
-    val status: AppointmentStatus,
-    /** 로그인한 사용자가 이 약속의 주선자인지. 주선자 전용 동작(초대·수정)에 쓴다. */
-    val isHost: Boolean,
-    val participants: List<Participant>,
-    /** 저장된 추천 결과의 1위 역 이름. 추천을 아직 하지 않았으면 null. */
-    val recommendedStation: String? = null,
+    val phase: AppointmentPhase,
+    /** 모든 참여자 키워드의 합집합(가나다순). */
+    val keywords: List<String>,
+    /** 주선자를 포함한 참여자 수(서버 invitedCount). */
+    val participantCount: Int,
+    /** 주선자가 아직 프로필을 입력하지 않았으면 null. */
+    val hostNickname: String?,
 )
 
-/** 약속 카드에 보이는 상태(FR-A-03). [isUpcoming]이 true면 홈의 "예정" 탭에 들어간다. */
-enum class AppointmentPhase(val isUpcoming: Boolean) {
-    NEEDS_PARTICIPANTS(isUpcoming = true),
-    READY(isUpcoming = true),
-    RECOMMENDED(isUpcoming = true),
-    PAST(isUpcoming = false),
-    CANCELED(isUpcoming = false),
-}
+data class StartPoint(
+    val label: String?,
+    val address: String?,
+    val lat: Double,
+    val lng: Double,
+)
+
+data class Participant(
+    val userId: Long,
+    val nickname: String?,
+    val isHost: Boolean,
+    /** 약속별 출발지. null이면 앱이 사용자의 집 좌표를 쓴다. */
+    val start: StartPoint?,
+    val keywords: List<String>,
+)
+
+/** 저장된 추천 결과 한 줄. 추천 결과 화면(Y6)에서 필드를 더 쓴다. */
+data class RecommendedStation(
+    val rank: Int,
+    val stationName: String,
+)
+
+/** 약속 상세(서버 AppointmentDetailResponse). */
+data class AppointmentDetail(
+    val id: Long,
+    val title: String,
+    val startsAt: Instant,
+    val phase: AppointmentPhase,
+    /** 로그인한 사용자가 주선자인지. 서버 hostId와 내 ID를 비교해 데이터 계층에서 채운다. */
+    val isHost: Boolean,
+    val keywords: List<String>,
+    val participants: List<Participant>,
+    /** 순위 순. 추천 전에는 빈 목록이다. */
+    val recommendations: List<RecommendedStation>,
+)
 
 /** 추천을 실행하려면 참여자가 이만큼 있어야 한다(FR-R-01). */
 const val MIN_PARTICIPANTS_FOR_RECOMMENDATION = 2
 
-fun Appointment.phaseAt(now: Instant): AppointmentPhase = when {
-    status == AppointmentStatus.CANCELED -> AppointmentPhase.CANCELED
-    !startsAt.isAfter(now) -> AppointmentPhase.PAST
-    recommendedStation != null -> AppointmentPhase.RECOMMENDED
-    participants.size < MIN_PARTICIPANTS_FOR_RECOMMENDATION -> AppointmentPhase.NEEDS_PARTICIPANTS
-    else -> AppointmentPhase.READY
-}
+/** 아직 추천하지 않은 예정 약속이고 참여자가 충분하면 추천을 받을 수 있다. */
+val AppointmentDetail.canRequestRecommendation: Boolean
+    get() = phase == AppointmentPhase.UPCOMING &&
+        recommendations.isEmpty() &&
+        participants.size >= MIN_PARTICIPANTS_FOR_RECOMMENDATION
 
 class AppointmentNotFoundException(id: Long) : Exception("Appointment $id not found")

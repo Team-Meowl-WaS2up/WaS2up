@@ -5,9 +5,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import com.meowl.was2up.R
+import com.meowl.was2up.appointment.domain.AppointmentDetail
 import com.meowl.was2up.appointment.domain.AppointmentNotFoundException
 import com.meowl.was2up.appointment.domain.AppointmentRepository
-import com.meowl.was2up.appointment.domain.phaseAt
 import com.meowl.was2up.common.ui.UiState
 import com.meowl.was2up.common.ui.toErrorState
 import com.meowl.was2up.navigation.AppointmentDetailRoute
@@ -17,21 +17,19 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import java.time.Clock
 import javax.inject.Inject
 
-/** SCR-03 약속 상세. */
+/** 약속 상세. */
 @HiltViewModel
 class AppointmentDetailViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val repository: AppointmentRepository,
-    private val clock: Clock,
 ) : ViewModel() {
 
     private val appointmentId = savedStateHandle.toRoute<AppointmentDetailRoute>().appointmentId
 
-    private val _uiState = MutableStateFlow<UiState<AppointmentItem>>(UiState.Loading)
-    val uiState: StateFlow<UiState<AppointmentItem>> = _uiState.asStateFlow()
+    private val _uiState = MutableStateFlow<UiState<AppointmentDetail>>(UiState.Loading)
+    val uiState: StateFlow<UiState<AppointmentDetail>> = _uiState.asStateFlow()
 
     init {
         load()
@@ -41,8 +39,7 @@ class AppointmentDetailViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.value = UiState.Loading
             _uiState.value = try {
-                val appointment = repository.getAppointment(appointmentId)
-                UiState.Success(AppointmentItem(appointment, appointment.phaseAt(clock.instant())))
+                UiState.Success(repository.getAppointment(appointmentId))
             } catch (e: CancellationException) {
                 throw e
             } catch (e: AppointmentNotFoundException) {

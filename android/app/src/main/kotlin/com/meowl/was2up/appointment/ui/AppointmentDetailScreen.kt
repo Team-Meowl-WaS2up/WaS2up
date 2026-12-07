@@ -22,8 +22,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.meowl.was2up.R
+import com.meowl.was2up.appointment.domain.AppointmentDetail
 import com.meowl.was2up.appointment.domain.AppointmentPhase
 import com.meowl.was2up.appointment.domain.Participant
+import com.meowl.was2up.appointment.domain.canRequestRecommendation
 import com.meowl.was2up.common.ui.StateContent
 import com.meowl.was2up.common.ui.UiState
 import com.meowl.was2up.common.ui.Was2upTopBar
@@ -50,7 +52,7 @@ fun AppointmentDetailScreen(
 
 @Composable
 fun AppointmentDetailContent(
-    state: UiState<AppointmentItem>,
+    state: UiState<AppointmentDetail>,
     onRetry: () -> Unit,
     actions: AppointmentDetailActions,
 ) {
@@ -63,7 +65,7 @@ fun AppointmentDetailContent(
             state = state,
             onRetry = onRetry,
             modifier = Modifier.padding(innerPadding),
-        ) { item ->
+        ) { detail ->
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -71,30 +73,31 @@ fun AppointmentDetailContent(
                     .padding(Dimens.ScreenPadding),
                 verticalArrangement = Arrangement.spacedBy(Dimens.SpacingLg),
             ) {
-                DetailHeader(item)
-                ParticipantSection(item.appointment.participants)
-                DetailActions(item, actions)
+                DetailHeader(detail)
+                ParticipantSection(detail.participants)
+                DetailActions(detail, actions)
             }
         }
     }
 }
 
 @Composable
-private fun DetailHeader(item: AppointmentItem) {
+private fun DetailHeader(detail: AppointmentDetail) {
     Column(verticalArrangement = Arrangement.spacedBy(Dimens.SpacingSm)) {
-        PhaseBadge(item.phase)
-        Text(text = item.appointment.title, style = MaterialTheme.typography.headlineSmall)
+        PhaseBadge(detail.phase)
+        Text(text = detail.title, style = MaterialTheme.typography.headlineSmall)
         Text(
-            text = rememberDateTimeText(item.appointment.startsAt),
+            text = rememberDateTimeText(detail.startsAt),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        item.appointment.recommendedStation?.let {
+        detail.recommendations.firstOrNull()?.let {
             Text(
-                text = stringResource(R.string.appointment_top_station, it),
+                text = stringResource(R.string.appointment_top_station, it.stationName),
                 style = MaterialTheme.typography.bodyLarge,
             )
         }
+        if (detail.keywords.isNotEmpty()) KeywordRow(detail.keywords)
     }
 }
 
@@ -108,40 +111,49 @@ private fun ParticipantSection(participants: List<Participant>) {
         participants.forEachIndexed { index, participant ->
             if (index > 0) HorizontalDivider()
             ListItem(
+                supportingContent = { Text(startText(participant)) },
                 trailingContent = if (participant.isHost) {
                     { Text(stringResource(R.string.appointment_host_label)) }
                 } else {
                     null
                 },
             ) {
-                Text(participant.nickname)
+                Text(participant.nickname ?: stringResource(R.string.appointment_no_nickname))
             }
         }
     }
 }
 
+/** 출발지 이름 → 주소 순으로 보이고, 입력하지 않았으면 집에서 출발한다고 보인다. */
 @Composable
-private fun DetailActions(item: AppointmentItem, actions: AppointmentDetailActions) {
-    val id = item.appointment.id
-    val phase = item.phase
+private fun startText(participant: Participant): String {
+    val start = participant.start ?: return stringResource(R.string.appointment_start_home)
+    val place = start.label ?: start.address ?: return stringResource(R.string.appointment_start_set)
+    return stringResource(R.string.appointment_start_place, place)
+}
+
+@Composable
+private fun DetailActions(detail: AppointmentDetail, actions: AppointmentDetailActions) {
+    val id = detail.id
+    val isUpcoming = detail.phase == AppointmentPhase.UPCOMING
     val buttonModifier = Modifier
         .fillMaxWidth()
         .heightIn(min = Dimens.MinTouchTarget)
 
     Column(verticalArrangement = Arrangement.spacedBy(Dimens.SpacingSm)) {
-        if (item.appointment.recommendedStation != null) {
+        if (detail.recommendations.isNotEmpty()) {
             Button(onClick = { actions.onRecommendationClick(id) }, modifier = buttonModifier) {
                 Text(stringResource(R.string.appointment_action_view_recommendation))
             }
-        } else if (phase.isUpcoming) {
+        } else if (isUpcoming) {
             Button(
                 onClick = { actions.onRecommendationClick(id) },
-                enabled = phase == AppointmentPhase.READY,
+                enabled = detail.canRequestRecommendation,
                 modifier = buttonModifier,
             ) {
                 Text(stringResource(R.string.appointment_action_recommend))
             }
-            if (phase == AppointmentPhase.NEEDS_PARTICIPANTS) {
+            if (!detail.canRequestRecommendation) {
                 Text(
                     text = stringResource(R.string.appointment_needs_participants_hint),
                     style = MaterialTheme.typography.bodySmall,
@@ -149,11 +161,11 @@ private fun DetailActions(item: AppointmentItem, actions: AppointmentDetailActio
                 )
             }
         }
-        if (phase.isUpcoming) {
+        if (isUpcoming) {
             OutlinedButton(onClick = { actions.onDepartureClick(id) }, modifier = buttonModifier) {
                 Text(stringResource(R.string.departure_title))
             }
-            if (item.appointment.isHost) {
+            if (detail.isHost) {
                 OutlinedButton(onClick = { actions.onInviteClick(id) }, modifier = buttonModifier) {
                     Text(stringResource(R.string.invite_title))
                 }

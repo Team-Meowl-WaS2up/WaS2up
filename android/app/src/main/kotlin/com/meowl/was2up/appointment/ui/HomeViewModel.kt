@@ -2,81 +2,62 @@ package com.meowl.was2up.appointment.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.meowl.was2up.appointment.domain.Appointment
+import com.meowl.was2up.appointment.domain.AppointmentFilter
 import com.meowl.was2up.appointment.domain.AppointmentRepository
-import com.meowl.was2up.appointment.domain.phaseAt
+import com.meowl.was2up.appointment.domain.AppointmentSummary
 import com.meowl.was2up.common.ui.UiState
 import com.meowl.was2up.common.ui.toErrorState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.time.Clock
-import java.time.Instant
 import javax.inject.Inject
 
-enum class HomeTab { UPCOMING, PAST }
-
 data class HomeUiState(
-    val tab: HomeTab = HomeTab.UPCOMING,
-    val appointments: UiState<List<AppointmentItem>> = UiState.Loading,
+    val filter: AppointmentFilter = AppointmentFilter.UPCOMING,
+    val appointments: UiState<List<AppointmentSummary>> = UiState.Loading,
 )
 
-/** SCR-02 홈: 내 약속 목록을 예정·지난 탭으로 나눠 보인다(FR-A-02). */
+/** SCR-02 홈: 내 약속 목록을 예정·지난 탭으로 나눠 보인다(FR-A-02). 걸러내기와 정렬은 서버가 한다. */
 @HiltViewModel
 class HomeViewModel @Inject constructor(
     private val repository: AppointmentRepository,
-    private val clock: Clock,
 ) : ViewModel() {
 
-    private val tab = MutableStateFlow(HomeTab.UPCOMING)
-    private val loaded = MutableStateFlow<UiState<List<Appointment>>>(UiState.Loading)
+    private val _uiState = MutableStateFlow(HomeUiState())
+    val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
 
-    val uiState: StateFlow<HomeUiState> = combine(tab, loaded) { tab, loaded ->
-        HomeUiState(tab = tab, appointments = loaded.forTab(tab, clock.instant()))
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, HomeUiState())
+    private var loadJob: Job? = null
 
     init {
         load()
     }
 
+    fun selectFilter(filter: AppointmentFilter) {
+        if (filter == _uiState.value.filter) return
+        _uiState.update { it.copy(filter = filter) }
+        load()
+    }
+
+    /** 현재 탭을 다시 불러온다. 앞선 요청은 취소해 늦게 온 응답이 다른 탭 목록을 덮지 않게 한다. */
     fun load() {
-        viewModelScope.launch {
-            loaded.value = UiState.Loading
-            loaded.value = try {
-                UiState.Success(repository.getAppointments())
+        val filter = _uiState.value.filter
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
+            _uiState.update { it.copy(appointments = UiState.Loading) }
+            val result = try {
+                val appointments = repository.getAppointments(filter)
+                if (appointments.isEmpty()) UiState.Empty else UiState.Success(appointments)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 e.toErrorState()
             }
+            _uiState.update { it.copy(appointments = result) }
         }
     }
-
-    fun selectTab(selected: HomeTab) {
-        tab.value = selected
-    }
-}
-
-/**
- * 탭에 맞는 약속만 남기고 정렬한다. 예정은 가까운 순, 지난(취소 포함)은 최근 순이다.
- * 걸러낸 결과가 비면 [UiState.Empty]가 된다.
- */
-internal fun UiState<List<Appointment>>.forTab(tab: HomeTab, now: Instant): UiState<List<AppointmentItem>> {
-    val loaded = when (this) {
-        UiState.Loading -> return UiState.Loading
-        UiState.Empty -> return UiState.Empty
-        is UiState.Error -> return this
-        is UiState.Success -> data
-    }
-    val items = loaded.map { AppointmentItem(it, it.phaseAt(now)) }
-    val filtered = when (tab) {
-        HomeTab.UPCOMING -> items.filter { it.phase.isUpcoming }.sortedBy { it.appointment.startsAt }
-        HomeTab.PAST -> items.filterNot { it.phase.isUpcoming }.sortedByDescending { it.appointment.startsAt }
-    }
-    return if (filtered.isEmpty()) UiState.Empty else UiState.Success(filtered)
 }

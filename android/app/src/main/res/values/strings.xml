@@ -33,15 +33,17 @@
     <string name="home_empty_past">지난 약속이 없어요</string>
 
     <!-- 약속 카드·상세 (SCR-03, FR-A-03) -->
-    <string name="appointment_phase_needs_participants">친구 초대 필요</string>
-    <string name="appointment_phase_ready">추천 가능</string>
-    <string name="appointment_phase_recommended">추천 완료</string>
     <string name="appointment_phase_past">지난 약속</string>
     <string name="appointment_phase_canceled">취소됨</string>
     <string name="appointment_participant_count">참여자 %1$d명</string>
-    <string name="appointment_hosted_by_me">내가 주선</string>
+    <string name="appointment_host_name">주선 %1$s</string>
     <string name="appointment_host_label">주선자</string>
+    <string name="appointment_no_nickname">(닉네임 없음)</string>
+    <string name="appointment_more_keywords">+%1$d</string>
     <string name="appointment_top_station">추천 1위 %1$s</string>
+    <string name="appointment_start_home">집에서 출발</string>
+    <string name="appointment_start_set">출발지 입력함</string>
+    <string name="appointment_start_place">%1$s에서 출발</string>
     <string name="appointment_action_recommend">추천 받기</string>
     <string name="appointment_action_view_recommendation">추천 결과 보기</string>
     <string name="appointment_needs_participants_hint">참여자가 2명 이상이어야 추천받을 수 있어요.</string>

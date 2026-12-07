@@ -23,6 +23,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.meowl.was2up.R
+import com.meowl.was2up.appointment.domain.AppointmentFilter
 import com.meowl.was2up.common.ui.StateContent
 import com.meowl.was2up.common.ui.Was2upTopBar
 import com.meowl.was2up.common.ui.theme.Dimens
@@ -37,7 +38,7 @@ fun HomeScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     HomeContent(
         state = state,
-        onTabSelected = viewModel::selectTab,
+        onFilterSelected = viewModel::selectFilter,
         onRetry = viewModel::load,
         onAppointmentClick = onAppointmentClick,
         onCreateClick = onCreateClick,
@@ -48,7 +49,7 @@ fun HomeScreen(
 @Composable
 fun HomeContent(
     state: HomeUiState,
-    onTabSelected: (HomeTab) -> Unit,
+    onFilterSelected: (AppointmentFilter) -> Unit,
     onRetry: () -> Unit,
     onAppointmentClick: (Long) -> Unit,
     onCreateClick: () -> Unit,
@@ -77,20 +78,20 @@ fun HomeContent(
         },
     ) { innerPadding ->
         Column(Modifier.padding(innerPadding)) {
-            PrimaryTabRow(selectedTabIndex = state.tab.ordinal) {
-                HomeTab.entries.forEach { tab ->
+            PrimaryTabRow(selectedTabIndex = state.filter.ordinal) {
+                AppointmentFilter.entries.forEach { filter ->
                     Tab(
-                        selected = state.tab == tab,
-                        onClick = { onTabSelected(tab) },
+                        selected = state.filter == filter,
+                        onClick = { onFilterSelected(filter) },
                         unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                        text = { Text(stringResource(tab.labelRes())) },
+                        text = { Text(stringResource(filter.labelRes())) },
                     )
                 }
             }
             StateContent(
                 state = state.appointments,
                 onRetry = onRetry,
-                emptyMessage = stringResource(state.tab.emptyMessageRes()),
+                emptyMessage = stringResource(state.filter.emptyMessageRes()),
             ) { items ->
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
@@ -102,8 +103,8 @@ fun HomeContent(
                     ),
                     verticalArrangement = Arrangement.spacedBy(Dimens.SpacingMd),
                 ) {
-                    items(items, key = { it.appointment.id }) { item ->
-                        AppointmentCard(item = item, onClick = { onAppointmentClick(item.appointment.id) })
+                    items(items, key = { it.id }) { appointment ->
+                        AppointmentCard(appointment = appointment, onClick = { onAppointmentClick(appointment.id) })
                     }
                 }
             }
@@ -111,12 +112,12 @@ fun HomeContent(
     }
 }
 
-private fun HomeTab.labelRes(): Int = when (this) {
-    HomeTab.UPCOMING -> R.string.home_tab_upcoming
-    HomeTab.PAST -> R.string.home_tab_past
+private fun AppointmentFilter.labelRes(): Int = when (this) {
+    AppointmentFilter.UPCOMING -> R.string.home_tab_upcoming
+    AppointmentFilter.PAST -> R.string.home_tab_past
 }
 
-private fun HomeTab.emptyMessageRes(): Int = when (this) {
-    HomeTab.UPCOMING -> R.string.home_empty_upcoming
-    HomeTab.PAST -> R.string.home_empty_past
+private fun AppointmentFilter.emptyMessageRes(): Int = when (this) {
+    AppointmentFilter.UPCOMING -> R.string.home_empty_upcoming
+    AppointmentFilter.PAST -> R.string.home_empty_past
 }

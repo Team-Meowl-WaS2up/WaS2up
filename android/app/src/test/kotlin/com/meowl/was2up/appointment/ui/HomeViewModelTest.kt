@@ -1,12 +1,13 @@
 package com.meowl.was2up.appointment.ui
 
 import com.meowl.was2up.R
-import com.meowl.was2up.appointment.NOW
-import com.meowl.was2up.appointment.appointment
-import com.meowl.was2up.appointment.domain.Appointment
+import com.meowl.was2up.appointment.domain.AppointmentDetail
+import com.meowl.was2up.appointment.domain.AppointmentFilter
+import com.meowl.was2up.appointment.domain.AppointmentPhase
 import com.meowl.was2up.appointment.domain.AppointmentRepository
-import com.meowl.was2up.appointment.domain.AppointmentStatus
+import com.meowl.was2up.appointment.domain.AppointmentSummary
 import com.meowl.was2up.common.ui.UiState
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -17,14 +18,10 @@ import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
 import java.io.IOException
-import java.time.Clock
-import java.time.Duration
-import java.time.ZoneOffset
+import java.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class HomeViewModelTest {
-
-    private val clock = Clock.fixed(NOW, ZoneOffset.UTC)
 
     @Before
     fun setUp() {
@@ -37,48 +34,46 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun 예정_탭은_다가오는_약속만_가까운_순으로_보인다() {
-        val viewModel = HomeViewModel(
-            FakeRepository(
-                appointment(id = 1, startsIn = Duration.ofDays(5)),
-                appointment(id = 2, startsIn = Duration.ofDays(-1)),
-                appointment(id = 3, startsIn = Duration.ofDays(2)),
-                appointment(id = 4, startsIn = Duration.ofDays(3), status = AppointmentStatus.CANCELED),
-            ),
-            clock,
-        )
+    fun 처음에는_예정_약속을_불러온다() {
+        val repository = FakeRepository()
+        val viewModel = HomeViewModel(repository)
 
-        assertEquals(listOf(3L, 1L), viewModel.shownIds())
+        assertEquals(listOf(AppointmentFilter.UPCOMING), repository.requested)
+        assertEquals(listOf(1L), viewModel.shownIds())
     }
 
     @Test
-    fun 지난_탭은_지난_약속과_취소된_약속을_최근_순으로_보인다() {
-        val viewModel = HomeViewModel(
-            FakeRepository(
-                appointment(id = 1, startsIn = Duration.ofDays(-10)),
-                appointment(id = 2, startsIn = Duration.ofDays(-1)),
-                appointment(id = 3, startsIn = Duration.ofDays(2)),
-                appointment(id = 4, startsIn = Duration.ofDays(3), status = AppointmentStatus.CANCELED),
-            ),
-            clock,
-        )
+    fun 지난_약속_탭을_고르면_지난_약속을_불러온다() {
+        val repository = FakeRepository()
+        val viewModel = HomeViewModel(repository)
 
-        viewModel.selectTab(HomeTab.PAST)
+        viewModel.selectFilter(AppointmentFilter.PAST)
 
-        assertEquals(listOf(4L, 2L, 1L), viewModel.shownIds())
+        assertEquals(AppointmentFilter.PAST, viewModel.uiState.value.filter)
+        assertEquals(listOf(2L, 3L), viewModel.shownIds())
     }
 
     @Test
-    fun 탭에_해당하는_약속이_없으면_빈_상태다() {
-        val viewModel = HomeViewModel(FakeRepository(appointment(id = 1, startsIn = Duration.ofDays(-1))), clock)
+    fun 같은_탭을_다시_고르면_다시_불러오지_않는다() {
+        val repository = FakeRepository()
+        val viewModel = HomeViewModel(repository)
+
+        viewModel.selectFilter(AppointmentFilter.UPCOMING)
+
+        assertEquals(listOf(AppointmentFilter.UPCOMING), repository.requested)
+    }
+
+    @Test
+    fun 약속이_없으면_빈_상태다() {
+        val viewModel = HomeViewModel(FakeRepository(upcoming = emptyList()))
 
         assertEquals(UiState.Empty, viewModel.uiState.value.appointments)
     }
 
     @Test
     fun 네트워크_오류면_연결_확인_문구를_보이고_다시_시도하면_불러온다() {
-        val repository = FakeRepository(appointment(id = 1)).apply { failure = IOException() }
-        val viewModel = HomeViewModel(repository, clock)
+        val repository = FakeRepository().apply { failure = IOException() }
+        val viewModel = HomeViewModel(repository)
 
         assertEquals(UiState.Error(R.string.common_error_network), viewModel.uiState.value.appointments)
 
@@ -88,21 +83,60 @@ class HomeViewModelTest {
         assertEquals(listOf(1L), viewModel.shownIds())
     }
 
+    @Test
+    fun 탭을_빨리_바꾸면_앞_탭의_늦은_응답이_목록을_덮지_않는다() {
+        val slowUpcoming = CompletableDeferred<Unit>()
+        val repository = FakeRepository().apply { gate = slowUpcoming }
+        val viewModel = HomeViewModel(repository)
+
+        repository.gate = null
+        viewModel.selectFilter(AppointmentFilter.PAST)
+        slowUpcoming.complete(Unit)
+
+        assertEquals(listOf(2L, 3L), viewModel.shownIds())
+    }
+
     private fun HomeViewModel.shownIds(): List<Long> {
         val state = uiState.value.appointments
         check(state is UiState.Success) { "expected Success but was $state" }
-        return state.data.map { it.appointment.id }
+        return state.data.map { it.id }
     }
 
-    private class FakeRepository(vararg appointments: Appointment) : AppointmentRepository {
-        private val appointments = appointments.toList()
+    private class FakeRepository(
+        private val upcoming: List<AppointmentSummary> = listOf(summary(1, AppointmentPhase.UPCOMING)),
+        private val past: List<AppointmentSummary> = listOf(
+            summary(2, AppointmentPhase.CANCELED),
+            summary(3, AppointmentPhase.PAST),
+        ),
+    ) : AppointmentRepository {
+        val requested = mutableListOf<AppointmentFilter>()
         var failure: Exception? = null
 
-        override suspend fun getAppointments(): List<Appointment> {
+        /** 값이 있으면 응답을 이 신호가 올 때까지 미룬다. */
+        var gate: CompletableDeferred<Unit>? = null
+
+        override suspend fun getAppointments(filter: AppointmentFilter): List<AppointmentSummary> {
+            requested += filter
+            gate?.await()
             failure?.let { throw it }
-            return appointments
+            return when (filter) {
+                AppointmentFilter.UPCOMING -> upcoming
+                AppointmentFilter.PAST -> past
+            }
         }
 
-        override suspend fun getAppointment(id: Long): Appointment = appointments.first { it.id == id }
+        override suspend fun getAppointment(id: Long): AppointmentDetail = error("not used")
+    }
+
+    private companion object {
+        fun summary(id: Long, phase: AppointmentPhase) = AppointmentSummary(
+            id = id,
+            title = "약속 $id",
+            startsAt = Instant.parse("2026-12-14T10:00:00Z"),
+            phase = phase,
+            keywords = emptyList(),
+            participantCount = 2,
+            hostNickname = "주선자",
+        )
     }
 }

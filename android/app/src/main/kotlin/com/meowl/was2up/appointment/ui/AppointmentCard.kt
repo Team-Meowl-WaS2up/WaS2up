@@ -3,6 +3,7 @@ package com.meowl.was2up.appointment.ui
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -13,31 +14,27 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import com.meowl.was2up.R
-import com.meowl.was2up.appointment.domain.Appointment
 import com.meowl.was2up.appointment.domain.AppointmentPhase
-import com.meowl.was2up.appointment.domain.AppointmentStatus
-import com.meowl.was2up.appointment.domain.Participant
+import com.meowl.was2up.appointment.domain.AppointmentSummary
 import com.meowl.was2up.common.ui.rememberDateTimeText
 import com.meowl.was2up.common.ui.theme.Dimens
 import com.meowl.was2up.common.ui.theme.Was2upTheme
 import java.time.Instant
 
-/** 약속과 그 약속의 화면 상태. 홈 목록과 상세 화면이 함께 쓴다. */
-data class AppointmentItem(val appointment: Appointment, val phase: AppointmentPhase)
+/** 카드에 보이는 키워드 수. 나머지는 "+n"으로 줄인다. */
+private const val MAX_CARD_KEYWORDS = 3
 
-/** SCR-03 약속 카드(FR-A-03). 제목, 시각, 상태 배지, 참여자 수, 추천 1위 역을 보인다. */
+/** SCR-03 약속 카드. 제목, 시각, 상태, 주선자, 참여자 수, 키워드를 보인다(FR-A-02). */
 @Composable
 fun AppointmentCard(
-    item: AppointmentItem,
+    appointment: AppointmentSummary,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val appointment = item.appointment
     Card(onClick = onClick, modifier = modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(Dimens.SpacingMd),
@@ -54,7 +51,7 @@ fun AppointmentCard(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
-                PhaseBadge(item.phase)
+                PhaseBadge(appointment.phase)
             }
             Text(
                 text = rememberDateTimeText(appointment.startsAt),
@@ -67,63 +64,80 @@ fun AppointmentCard(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+            if (appointment.keywords.isNotEmpty()) {
+                KeywordRow(appointment.keywords, maxShown = MAX_CARD_KEYWORDS)
+            }
         }
     }
 }
 
 @Composable
-private fun cardSummary(appointment: Appointment): String {
+private fun cardSummary(appointment: AppointmentSummary): String {
     val parts = buildList {
-        add(stringResource(R.string.appointment_participant_count, appointment.participants.size))
-        if (appointment.isHost) add(stringResource(R.string.appointment_hosted_by_me))
-        appointment.recommendedStation?.let { add(stringResource(R.string.appointment_top_station, it)) }
+        appointment.hostNickname?.let { add(stringResource(R.string.appointment_host_name, it)) }
+        add(stringResource(R.string.appointment_participant_count, appointment.participantCount))
     }
     return parts.joinToString(separator = stringResource(R.string.common_separator))
 }
 
-/** 상태 배지. 색만으로 구분하지 않도록 항상 글자를 함께 보인다(NFR-11). */
+/** 음식 키워드 목록. [maxShown]을 넘으면 나머지 개수를 "+n"으로 보인다. */
 @Composable
-fun PhaseBadge(phase: AppointmentPhase, modifier: Modifier = Modifier) {
-    val (container, content) = phaseColors(phase)
-    // 회색 배지는 카드 배경과 비슷해서 테두리로 경계를 보인다.
-    val border = if (container == MaterialTheme.colorScheme.surface) {
-        BorderStroke(Dimens.BorderWidth, MaterialTheme.colorScheme.outline)
-    } else {
-        null
-    }
-    Surface(
+fun KeywordRow(keywords: List<String>, modifier: Modifier = Modifier, maxShown: Int = Int.MAX_VALUE) {
+    FlowRow(
         modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(Dimens.SpacingXs),
+        verticalArrangement = Arrangement.spacedBy(Dimens.SpacingXs),
+    ) {
+        keywords.take(maxShown).forEach { KeywordLabel(it) }
+        val hidden = keywords.size - maxShown
+        if (hidden > 0) KeywordLabel(stringResource(R.string.appointment_more_keywords, hidden))
+    }
+}
+
+@Composable
+private fun KeywordLabel(text: String) {
+    Surface(
         shape = MaterialTheme.shapes.small,
-        color = container,
-        contentColor = content,
-        border = border,
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
     ) {
         Text(
-            text = stringResource(phase.labelRes()),
+            text = text,
             style = MaterialTheme.typography.labelMedium,
             modifier = Modifier.padding(horizontal = Dimens.SpacingSm, vertical = Dimens.SpacingXs),
         )
     }
 }
 
+/** 지난 약속·취소된 약속에만 배지를 단다. 예정 약속은 탭으로 이미 구분된다. 배지는 항상 글자를 함께 보인다(NFR-11). */
 @Composable
-private fun phaseColors(phase: AppointmentPhase): Pair<Color, Color> {
+fun PhaseBadge(phase: AppointmentPhase, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
-    return when (phase) {
-        AppointmentPhase.RECOMMENDED -> colors.primaryContainer to colors.onPrimaryContainer
-        AppointmentPhase.READY -> colors.secondaryContainer to colors.onSecondaryContainer
-        AppointmentPhase.NEEDS_PARTICIPANTS -> colors.surface to colors.onSurfaceVariant
-        AppointmentPhase.PAST -> colors.surface to colors.onSurfaceVariant
-        AppointmentPhase.CANCELED -> colors.errorContainer to colors.onErrorContainer
+    when (phase) {
+        AppointmentPhase.UPCOMING -> Unit
+        AppointmentPhase.PAST -> Surface(
+            modifier = modifier,
+            shape = MaterialTheme.shapes.small,
+            color = colors.surface,
+            contentColor = colors.onSurfaceVariant,
+            border = BorderStroke(Dimens.BorderWidth, colors.outline),
+        ) { BadgeText(R.string.appointment_phase_past) }
+        AppointmentPhase.CANCELED -> Surface(
+            modifier = modifier,
+            shape = MaterialTheme.shapes.small,
+            color = colors.errorContainer,
+            contentColor = colors.onErrorContainer,
+        ) { BadgeText(R.string.appointment_phase_canceled) }
     }
 }
 
-private fun AppointmentPhase.labelRes(): Int = when (this) {
-    AppointmentPhase.NEEDS_PARTICIPANTS -> R.string.appointment_phase_needs_participants
-    AppointmentPhase.READY -> R.string.appointment_phase_ready
-    AppointmentPhase.RECOMMENDED -> R.string.appointment_phase_recommended
-    AppointmentPhase.PAST -> R.string.appointment_phase_past
-    AppointmentPhase.CANCELED -> R.string.appointment_phase_canceled
+@Composable
+private fun BadgeText(textRes: Int) {
+    Text(
+        text = stringResource(textRes),
+        style = MaterialTheme.typography.labelMedium,
+        modifier = Modifier.padding(horizontal = Dimens.SpacingSm, vertical = Dimens.SpacingXs),
+    )
 }
 
 @Preview
@@ -131,20 +145,14 @@ private fun AppointmentPhase.labelRes(): Int = when (this) {
 private fun AppointmentCardPreview() {
     Was2upTheme {
         AppointmentCard(
-            item = AppointmentItem(
-                appointment = Appointment(
-                    id = 1,
-                    title = "종강 파티",
-                    startsAt = Instant.parse("2026-12-14T10:00:00Z"),
-                    status = AppointmentStatus.ACTIVE,
-                    isHost = true,
-                    participants = listOf(
-                        Participant(userId = 1, nickname = "예슬", isHost = true),
-                        Participant(userId = 2, nickname = "은송", isHost = false),
-                    ),
-                    recommendedStation = "합정역",
-                ),
-                phase = AppointmentPhase.RECOMMENDED,
+            appointment = AppointmentSummary(
+                id = 1,
+                title = "종강 파티",
+                startsAt = Instant.parse("2026-12-14T10:00:00Z"),
+                phase = AppointmentPhase.UPCOMING,
+                keywords = listOf("고기", "이자카야", "초밥", "파스타"),
+                participantCount = 4,
+                hostNickname = "예슬",
             ),
             onClick = {},
         )
