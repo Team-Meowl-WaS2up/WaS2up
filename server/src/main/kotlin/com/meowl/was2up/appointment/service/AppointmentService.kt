@@ -7,6 +7,7 @@ import com.meowl.was2up.appointment.dto.ParticipantResponse
 import com.meowl.was2up.appointment.dto.RecommendationResponse
 import com.meowl.was2up.appointment.dto.RestaurantResponse
 import com.meowl.was2up.appointment.dto.StartPointResponse
+import com.meowl.was2up.appointment.dto.UpdateAppointmentRequest
 import com.meowl.was2up.appointment.entity.Appointment
 import com.meowl.was2up.appointment.entity.AppointmentPhase
 import com.meowl.was2up.appointment.entity.AppointmentStatus
@@ -88,6 +89,44 @@ class AppointmentService(
         }
     }
 
+    /** 주선자만 이름과 일시를 고칠 수 있다(FR-A-04). 취소된 약속은 고칠 수 없다. */
+    @Transactional
+    fun update(
+        userId: Long,
+        appointmentId: Long,
+        request: UpdateAppointmentRequest,
+    ): AppointmentDetailResponse {
+        val appointment = requireHost(appointmentId, userId)
+        if (request.title == null && request.startsAt == null) {
+            throw ApiException(ErrorCode.INVALID_REQUEST, "수정할 항목(title, startsAt)이 없습니다.")
+        }
+        val title = request.title?.trim()
+        if (title != null && title.isEmpty()) {
+            throw ApiException(ErrorCode.INVALID_REQUEST, "약속 이름은 비워 둘 수 없습니다.")
+        }
+        if (request.startsAt != null && !request.startsAt.isAfter(now())) {
+            throw ApiException(ErrorCode.INVALID_REQUEST, "약속 시각은 지금보다 뒤여야 합니다.")
+        }
+        requireNotCanceled(appointment)
+        title?.let { appointment.title = it }
+        request.startsAt?.let { appointment.startsAt = it }
+        appointments.saveAndFlush(appointment)
+        return toDetail(appointment)
+    }
+
+    /** 주선자만 취소할 수 있다(FR-A-05). 데이터는 지우지 않고 상태만 바꾼다. */
+    @Transactional
+    fun cancel(
+        userId: Long,
+        appointmentId: Long,
+    ): AppointmentDetailResponse {
+        val appointment = requireHost(appointmentId, userId)
+        requireNotCanceled(appointment)
+        appointment.status = AppointmentStatus.CANCELED
+        appointments.saveAndFlush(appointment)
+        return toDetail(appointment)
+    }
+
     /** 참여자만 볼 수 있다(NFR-05). */
     @Transactional(readOnly = true)
     fun getDetail(
@@ -108,6 +147,24 @@ class AppointmentService(
             throw ApiException(ErrorCode.FORBIDDEN, "이 약속의 참여자가 아닙니다.")
         }
         return appointment
+    }
+
+    /** 참여자 확인에 더해 주선자인지 확인한다. 주선자가 아니면 403이다. */
+    fun requireHost(
+        appointmentId: Long,
+        userId: Long,
+    ): Appointment {
+        val appointment = requireParticipant(appointmentId, userId)
+        if (appointment.host.id != userId) {
+            throw ApiException(ErrorCode.FORBIDDEN, "주선자만 할 수 있습니다.")
+        }
+        return appointment
+    }
+
+    private fun requireNotCanceled(appointment: Appointment) {
+        if (appointment.status == AppointmentStatus.CANCELED) {
+            throw ApiException(ErrorCode.APPOINTMENT_CANCELED)
+        }
     }
 
     private fun toDetail(appointment: Appointment): AppointmentDetailResponse {

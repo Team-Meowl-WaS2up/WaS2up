@@ -3,6 +3,7 @@ package com.meowl.was2up.appointment.controller
 import com.meowl.was2up.appointment.dto.AppointmentDetailResponse
 import com.meowl.was2up.appointment.dto.AppointmentSummaryResponse
 import com.meowl.was2up.appointment.dto.CreateAppointmentRequest
+import com.meowl.was2up.appointment.dto.UpdateAppointmentRequest
 import com.meowl.was2up.appointment.service.AppointmentFilter
 import com.meowl.was2up.appointment.service.AppointmentService
 import com.meowl.was2up.auth.controller.userId
@@ -11,6 +12,7 @@ import org.springframework.http.HttpStatus
 import org.springframework.security.core.annotation.AuthenticationPrincipal
 import org.springframework.security.oauth2.jwt.Jwt
 import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.PatchMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
@@ -42,4 +44,17 @@ class AppointmentController(
         @AuthenticationPrincipal jwt: Jwt,
         @PathVariable id: Long,
     ): AppointmentDetailResponse = appointmentService.getDetail(jwt.userId(), id)
+
+    @PatchMapping("/{id}")
+    fun update(
+        @AuthenticationPrincipal jwt: Jwt,
+        @PathVariable id: Long,
+        @Valid @RequestBody request: UpdateAppointmentRequest,
+    ): AppointmentDetailResponse = appointmentService.update(jwt.userId(), id, request)
+
+    @PostMapping("/{id}/cancel")
+    fun cancel(
+        @AuthenticationPrincipal jwt: Jwt,
+        @PathVariable id: Long,
+    ): AppointmentDetailResponse = appointmentService.cancel(jwt.userId(), id)
 }
