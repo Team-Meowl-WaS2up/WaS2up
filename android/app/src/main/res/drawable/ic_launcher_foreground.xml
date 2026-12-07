@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 임시 런처 아이콘: 지도 핀. 디자인이 나오면 교체한다. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="@color/brand_primary"
+        android:pathData="M54,30C44.06,30 36,38.06 36,48C36,61.5 54,78 54,78C54,78 72,61.5 72,48C72,38.06 63.94,30 54,30ZM54,55A7,7 0,1 1,54 41A7,7 0,1 1,54 55Z" />
+</vector>

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">WaS2up</string>
+
+    <!-- 공통 상태 (SRS 6.4, NFR-06) -->
+    <string name="common_loading">불러오는 중…</string>
+    <string name="common_empty">표시할 내용이 없어요</string>
+    <string name="common_error">문제가 생겼어요. 잠시 후 다시 시도해 주세요.</string>
+    <string name="common_error_network">인터넷 연결을 확인해 주세요.</string>
+    <string name="common_retry">다시 시도</string>
+    <string name="common_back">뒤로 가기</string>
+    <string name="common_in_progress">준비 중인 화면이에요</string>
+
+    <!-- 화면 제목 (SCR-01~08) -->
+    <string name="login_title">로그인</string>
+    <string name="home_title">내 약속</string>
+    <string name="appointment_detail_title">약속 상세</string>
+    <string name="appointment_create_title">약속 만들기</string>
+    <string name="appointment_edit_title">약속 수정</string>
+    <string name="invite_title">친구 초대</string>
+    <string name="departure_title">내 출발지와 키워드</string>
+    <string name="recommendation_title">추천 결과</string>
+    <string name="settings_title">설정</string>
+</resources>

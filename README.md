@@ -84,6 +84,14 @@ cp android/local.properties.example android/local.properties   # 카카오 키 �
 
 에뮬레이터는 `http://10.0.2.2:8080`, 실제 폰은 같은 Wi-Fi의 PC IP를 서버 주소로 쓴다.
 
+Android Studio에서 `android/` 폴더를 열고 `app`을 실행한다. 명령줄 빌드:
+
+```bash
+cd android && ./gradlew :app:assembleDebug
+```
+
+compileSdk 37.1이 필요하다(없으면 첫 빌드 때 SDK Manager가 받는다). JDK는 Android Studio 내장 JDK(17 이상)면 된다.
+
 ## 문서
 
 - [개발 컨벤션](docs/conventions.md)

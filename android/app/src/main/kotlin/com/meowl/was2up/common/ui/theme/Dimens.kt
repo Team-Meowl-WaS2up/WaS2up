@@ -1,0 +1,20 @@
+package com.meowl.was2up.common.ui.theme
+
+import androidx.compose.ui.unit.dp
+
+/** 화면 간격과 크기. 화면 코드에서 숫자 dp 대신 이 값을 쓴다. */
+object Dimens {
+    val SpacingXs = 4.dp
+    val SpacingSm = 8.dp
+    val SpacingMd = 16.dp
+    val SpacingLg = 24.dp
+    val SpacingXl = 32.dp
+
+    /** 화면 좌우 여백. */
+    val ScreenPadding = 20.dp
+
+    /** 최소 터치 영역(NFR-11). */
+    val MinTouchTarget = 48.dp
+
+    val StateIconSize = 48.dp
+}

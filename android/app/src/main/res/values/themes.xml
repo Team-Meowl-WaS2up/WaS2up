@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 화면 테마는 Compose(Was2upTheme)가 그린다. 여기서는 시작 직후 창 배경만 맞춘다. -->
+    <style name="Theme.Was2up" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/window_background_light</item>
+    </style>
+</resources>
