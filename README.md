@@ -51,6 +51,16 @@ cd server
 3. 이후 모든 요청에 `Authorization: Bearer <JWT>` 헤더를 넣는다. JWT는 21일 뒤 만료되고, 만료되면 1번부터 다시 한다.
 4. 내 프로필: `GET`·`PUT /api/v1/users/me` (`nickname` 1~20자, `homeAddress`, `homeLat`, `homeLng`). 닉네임이 중복이면 409 `NICKNAME_ALREADY_EXISTS`.
 
+#### 약속 (SRS 7.3)
+
+- `POST /api/v1/appointments` `{ "title": "...", "startsAt": "2026-12-20T09:30:00Z" }` → 201, 상세 응답. 만든 사람이 주선자이자 첫 참여자다. 지난 시각이나 빈 제목은 400.
+- `GET /api/v1/appointments?filter=upcoming|past` (생략하면 `upcoming`): 내가 참여한 약속 카드 목록.
+  `id, title, startsAt, status, keywords(합집합), invitedCount, hostNickname`. upcoming은 가까운 순, past는 최근 순.
+- `GET /api/v1/appointments/{id}`: 상세. 참여자만 볼 수 있다(아니면 403, 없으면 404 `APPOINTMENT_NOT_FOUND`).
+  `participants[]`(`userId, nickname, isHost, start{label,address,lat,lng}|null, keywords[]`)와 `recommendations[]`(순위 순, 추천 전에는 빈 배열)를 포함한다.
+- `status`는 서버가 계산한다: `UPCOMING`(취소 안 됨, 시작 전), `PAST`(취소 안 됨, 시작 시각이 지남), `CANCELED`(취소됨, past 목록에 나온다).
+- 시각은 모두 UTC ISO-8601이고, 표시 시 앱이 `Asia/Seoul`로 바꾼다.
+
 `JWT_SECRET`(32자 이상)은 `.env`에 넣는다. 비어 있거나 짧으면 서버가 시작되지 않는다.
 
 ### 3. 앱
