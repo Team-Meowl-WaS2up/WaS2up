@@ -32,7 +32,26 @@ docker compose up -d
 
 ### 2. 서버
 
-`server/` 프로젝트 생성 후 채운다. 서버는 `localhost:8080`, 비밀 값은 환경 변수로 읽는다(`.env.example` 참고).
+Kotlin + Spring Boot, JDK 17. 서버는 `localhost:8080`에서 뜨고, DB 계정은 저장소 루트의 `.env`(또는 같은 이름의 환경 변수)에서 읽는다(`.env.example` 참고).
+
+```bash
+cd server
+./gradlew bootRun       # Windows PowerShell: .\gradlew.bat bootRun
+```
+
+- 헬스 체크: `GET http://localhost:8080/api/v1/health` → `{"status":"UP"}` (DB가 꺼져 있으면 503 `DOWN`)
+- 테스트: `./gradlew test` (Docker가 켜져 있어야 한다. PostgreSQL 컨테이너를 자동으로 띄운다)
+- 오류 응답은 항상 `{ "code": "...", "message": "..." }` 형태다(로그인 필요 401, 권한 없음 403 포함).
+
+#### 인증 (SRS 7.2)
+
+1. 앱이 카카오 SDK로 받은 액세스 토큰을 보낸다: `POST /api/v1/auth/kakao` `{ "kakaoAccessToken": "..." }`
+2. 서버가 카카오에 토큰을 확인하고 서버 JWT를 돌려준다: `{ "accessToken": "<JWT>", "isNewUser": true }`
+   - `isNewUser`는 프로필(닉네임)이 아직 없으면 `true`다. 앱은 `true`면 프로필 입력 화면으로 보낸다.
+3. 이후 모든 요청에 `Authorization: Bearer <JWT>` 헤더를 넣는다. JWT는 21일 뒤 만료되고, 만료되면 1번부터 다시 한다.
+4. 내 프로필: `GET`·`PUT /api/v1/users/me` (`nickname` 1~20자, `homeAddress`, `homeLat`, `homeLng`). 닉네임이 중복이면 409 `NICKNAME_ALREADY_EXISTS`.
+
+`JWT_SECRET`(32자 이상)은 `.env`에 넣는다. 비어 있거나 짧으면 서버가 시작되지 않는다.
 
 ### 3. 앱
 
