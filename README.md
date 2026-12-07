@@ -61,6 +61,11 @@ cd server
 - `PATCH /api/v1/appointments/{id}` `{ "title"?, "startsAt"? }`: 보낸 항목만 수정, 상세 응답. **주선자만**(아니면 403). 둘 다 없거나 지난 시각이면 400.
 - `POST /api/v1/appointments/{id}/cancel`: 취소, 상세 응답. **주선자만**. 데이터는 지우지 않고 `status`만 `CANCELED`가 된다.
 - 이미 취소된 약속을 수정하거나 다시 취소하면 409 `APPOINTMENT_CANCELED`.
+- `GET /api/v1/users?nickname=`: 초대할 사용자 검색. 닉네임 부분 일치(대소문자 무시), 최대 20건, 본인 제외. `[{ "id", "nickname" }]`.
+- `POST /api/v1/appointments/{id}/participants` `{ "userId": 12 }` → 201, 상세 응답. **주선자만.** 수락 없이 바로 참여자가 된다.
+  이미 참여 중이면 409 `ALREADY_PARTICIPANT`, 없는 사용자는 404 `USER_NOT_FOUND`, 취소된 약속은 409 `APPOINTMENT_CANCELED`.
+- `DELETE /api/v1/appointments/{id}/participants/{userId}` → 204. 주선자는 누구든 내보낼 수 있고, 참여자는 본인만 나갈 수 있다(남을 내보내면 403).
+  **주선자는 나갈 수 없다**(409 `HOST_CANNOT_LEAVE`, 약속을 취소해야 한다). 나가면 그 사람의 출발지와 키워드도 사라진다.
 - `status`는 서버가 계산한다: `UPCOMING`(취소 안 됨, 시작 전), `PAST`(취소 안 됨, 시작 시각이 지남), `CANCELED`(취소됨, past 목록에 나온다).
 - 시각은 모두 UTC ISO-8601이고, 표시 시 앱이 `Asia/Seoul`로 바꾼다.
 
