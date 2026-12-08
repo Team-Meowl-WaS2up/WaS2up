@@ -2,6 +2,7 @@ package com.meowl.was2up.common.ui
 
 import androidx.annotation.StringRes
 import com.meowl.was2up.R
+import java.io.IOException
 
 /**
  * 화면 공통 상태(SRS 6.4, NFR-06). ViewModel은 이 타입을 StateFlow로 내보내고, 화면은 [StateContent]로 그린다.
@@ -16,3 +17,7 @@ sealed interface UiState<out T> {
 
     data class Success<T>(val data: T) : UiState<T>
 }
+
+/** 예외를 화면 오류 상태로 바꾼다. 네트워크 오류는 연결 확인 문구를 보인다. */
+fun Throwable.toErrorState(): UiState.Error =
+    UiState.Error(if (this is IOException) R.string.common_error_network else R.string.common_error)

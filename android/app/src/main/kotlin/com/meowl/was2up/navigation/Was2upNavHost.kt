@@ -8,6 +8,9 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.meowl.was2up.R
+import com.meowl.was2up.appointment.ui.AppointmentDetailActions
+import com.meowl.was2up.appointment.ui.AppointmentDetailScreen
+import com.meowl.was2up.appointment.ui.HomeScreen
 import com.meowl.was2up.common.ui.InProgressScreen
 
 /**
@@ -31,10 +34,22 @@ fun Was2upNavHost(
             InProgressScreen(titleRes = R.string.login_title)
         }
         composable<HomeRoute> {
-            InProgressScreen(titleRes = R.string.home_title)
+            HomeScreen(
+                onAppointmentClick = { navController.navigate(AppointmentDetailRoute(it)) },
+                onCreateClick = { navController.navigate(AppointmentEditRoute()) },
+                onSettingsClick = { navController.navigate(SettingsRoute) },
+            )
         }
         composable<AppointmentDetailRoute> {
-            InProgressScreen(titleRes = R.string.appointment_detail_title, onBack = onBack)
+            AppointmentDetailScreen(
+                actions = AppointmentDetailActions(
+                    onBack = onBack,
+                    onDepartureClick = { navController.navigate(DepartureRoute(it)) },
+                    onRecommendationClick = { navController.navigate(RecommendationRoute(it)) },
+                    onInviteClick = { navController.navigate(InviteRoute(it)) },
+                    onEditClick = { navController.navigate(AppointmentEditRoute(it)) },
+                ),
+            )
         }
         composable<AppointmentEditRoute> { entry ->
             val route = entry.toRoute<AppointmentEditRoute>()

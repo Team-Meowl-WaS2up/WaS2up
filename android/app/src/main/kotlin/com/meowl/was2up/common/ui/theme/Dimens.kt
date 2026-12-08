@@ -17,4 +17,9 @@ object Dimens {
     val MinTouchTarget = 48.dp
 
     val StateIconSize = 48.dp
+
+    val BorderWidth = 1.dp
+
+    /** 목록 맨 아래 항목이 플로팅 버튼에 가리지 않게 두는 아래 여백. */
+    val FabClearance = 96.dp
 }
