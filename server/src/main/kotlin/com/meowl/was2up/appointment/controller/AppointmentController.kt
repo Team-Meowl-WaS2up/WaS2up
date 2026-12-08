@@ -11,6 +11,7 @@ import jakarta.validation.Valid
 import org.springframework.http.HttpStatus
 import org.springframework.security.core.annotation.AuthenticationPrincipal
 import org.springframework.security.oauth2.jwt.Jwt
+import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PatchMapping
 import org.springframework.web.bind.annotation.PathVariable
@@ -57,4 +58,11 @@ class AppointmentController(
         @AuthenticationPrincipal jwt: Jwt,
         @PathVariable id: Long,
     ): AppointmentDetailResponse = appointmentService.cancel(jwt.userId(), id)
+
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    fun delete(
+        @AuthenticationPrincipal jwt: Jwt,
+        @PathVariable id: Long,
+    ) = appointmentService.delete(jwt.userId(), id)
 }

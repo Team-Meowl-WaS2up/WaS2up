@@ -127,6 +127,19 @@ class AppointmentService(
         return toDetail(appointment)
     }
 
+    /** 주선자만, 취소됐거나 시작 시각이 지난 약속만 삭제할 수 있다(FR-A-06). */
+    @Transactional
+    fun delete(
+        userId: Long,
+        appointmentId: Long,
+    ) {
+        val appointment = requireHost(appointmentId, userId)
+        if (AppointmentPhase.of(appointment.status, appointment.startsAt, now()) == AppointmentPhase.UPCOMING) {
+            throw ApiException(ErrorCode.APPOINTMENT_NOT_DELETABLE)
+        }
+        appointments.deleteCascadingById(appointmentId)
+    }
+
     /** 참여자만 볼 수 있다(NFR-05). */
     @Transactional(readOnly = true)
     fun getDetail(
