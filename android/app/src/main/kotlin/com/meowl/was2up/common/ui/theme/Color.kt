@@ -77,3 +77,7 @@ internal val DarkColors = darkColorScheme(
     onSurfaceVariant = NeutralVariant80,
     outline = NeutralVariant50,
 )
+
+// 카카오 로그인 버튼 색. 카카오 디자인 가이드가 정한 값이라 앱 테마와 관계없이 고정한다(다크 모드 포함).
+val KakaoContainer = Color(0xFFFEE500)
+val KakaoContent = Color(0xD9000000)

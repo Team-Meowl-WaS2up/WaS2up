@@ -9,6 +9,10 @@ import kotlinx.serialization.Serializable
 @Serializable
 data object LoginRoute
 
+/** SCR-01 프로필 입력(처음 로그인한 사용자) */
+@Serializable
+data object ProfileSetupRoute
+
 /** SCR-02 홈(약속 목록) */
 @Serializable
 data object HomeRoute
