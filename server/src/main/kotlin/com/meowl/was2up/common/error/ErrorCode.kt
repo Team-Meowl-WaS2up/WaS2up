@@ -16,6 +16,12 @@ enum class ErrorCode(
     NOT_FOUND(HttpStatus.NOT_FOUND, "요청한 자원을 찾을 수 없습니다."),
     CONFLICT(HttpStatus.CONFLICT, "현재 상태와 충돌하는 요청입니다."),
     NICKNAME_ALREADY_EXISTS(HttpStatus.CONFLICT, "이미 사용 중인 닉네임입니다."),
+    APPOINTMENT_NOT_FOUND(HttpStatus.NOT_FOUND, "약속을 찾을 수 없습니다."),
+    APPOINTMENT_CANCELED(HttpStatus.CONFLICT, "이미 취소된 약속입니다."),
+    USER_NOT_FOUND(HttpStatus.NOT_FOUND, "사용자를 찾을 수 없습니다."),
+    ALREADY_PARTICIPANT(HttpStatus.CONFLICT, "이미 참여 중인 사용자입니다."),
+    PARTICIPANT_NOT_FOUND(HttpStatus.NOT_FOUND, "이 약속의 참여자가 아닙니다."),
+    HOST_CANNOT_LEAVE(HttpStatus.CONFLICT, "주선자는 약속에서 나갈 수 없습니다. 약속을 취소해 주세요."),
 
     /** 예상하지 못한 서버 오류 전용. 서비스 코드에서 직접 던지지 않는다. */
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "서버 오류가 발생했습니다."),

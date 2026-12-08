@@ -1,6 +1,7 @@
 plugins {
-    kotlin("jvm") version "2.2.10"
-    kotlin("plugin.serialization") version "2.2.10"
+    // 버전은 단독 빌드면 이 모듈의 settings.gradle.kts, 앱에 포함되면 android/build.gradle.kts가 정한다.
+    kotlin("jvm")
+    kotlin("plugin.serialization")
 }
 
 group = "com.meowl.was2up"

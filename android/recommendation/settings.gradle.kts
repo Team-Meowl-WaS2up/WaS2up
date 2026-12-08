@@ -8,6 +8,10 @@ pluginManagement {
         gradlePluginPortal()
         mavenCentral()
     }
+    plugins {
+        kotlin("jvm") version "2.2.10"
+        kotlin("plugin.serialization") version "2.2.10"
+    }
 }
 dependencyResolutionManagement {
     repositories { mavenCentral() }
