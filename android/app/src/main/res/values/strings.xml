@@ -74,7 +74,7 @@
     <string name="appointment_no_nickname">(닉네임 없음)</string>
     <string name="appointment_more_keywords">+%1$d</string>
     <string name="appointment_top_station">추천 1위 %1$s</string>
-    <string name="appointment_start_home">집에서 출발</string>
+    <string name="appointment_start_unset">출발지 미정</string>
     <string name="appointment_start_set">출발지 입력함</string>
     <string name="appointment_start_place">%1$s에서 출발</string>
     <string name="appointment_action_recommend">추천 받기</string>
@@ -121,4 +121,22 @@
     <string name="invite_already_participant">이미 참여 중인 사람이에요.</string>
     <string name="invite_user_not_found">탈퇴했거나 찾을 수 없는 사용자예요.</string>
     <string name="invite_participant_gone">이미 약속에서 나간 사람이에요.</string>
+
+    <!-- 내 출발지와 키워드 (SCR-06, FR-A-08, FR-A-09) -->
+    <string name="departure_start_label">출발지</string>
+    <string name="departure_start_empty">아직 정하지 않았어요</string>
+    <string name="departure_start_home">집에서 출발</string>
+    <string name="departure_start_place_address">%1$s (%2$s)</string>
+    <string name="departure_start_help">출발지를 정해야 친구가 추천을 받을 때도 내 위치가 들어가요. 집 주소는 다른 사람에게 보이지 않아요.</string>
+    <string name="departure_use_home">집에서 출발</string>
+    <string name="departure_search_place">다른 곳 검색</string>
+    <string name="departure_clear_start">비우기</string>
+    <string name="departure_keyword_label">먹고 싶은 음식 (%1$d/%2$d)</string>
+    <string name="departure_keyword_placeholder">예: 초밥, 마라탕</string>
+    <string name="departure_keyword_add">추가</string>
+    <string name="departure_keyword_empty">넣은 키워드가 많은 역의 순위가 올라가요.</string>
+    <string name="departure_keyword_suggestions">이런 건 어때요?</string>
+    <string name="departure_keyword_remove">%1$s 지우기</string>
+    <string name="departure_save">저장하기</string>
+    <string name="departure_unavailable">지난 약속이나 취소된 약속은 바꿀 수 없어요.</string>
 </resources>

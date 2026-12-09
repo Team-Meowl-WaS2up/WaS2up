@@ -164,10 +164,10 @@ private fun ParticipantSection(participants: List<Participant>) {
     }
 }
 
-/** 출발지 이름 → 주소 순으로 보이고, 입력하지 않았으면 집에서 출발한다고 보인다. */
+/** 출발지 이름 → 주소 순으로 보인다. 정하지 않은 사람은 다른 사람이 추천을 받을 때 빠지므로 미정으로 보인다. */
 @Composable
 private fun startText(participant: Participant): String {
-    val start = participant.start ?: return stringResource(R.string.appointment_start_home)
+    val start = participant.start ?: return stringResource(R.string.appointment_start_unset)
     val place = start.label ?: start.address ?: return stringResource(R.string.appointment_start_set)
     return stringResource(R.string.appointment_start_place, place)
 }

@@ -10,6 +10,7 @@ import com.meowl.was2up.R
 import com.meowl.was2up.appointment.ui.AppointmentDetailActions
 import com.meowl.was2up.appointment.ui.AppointmentDetailScreen
 import com.meowl.was2up.appointment.ui.AppointmentEditScreen
+import com.meowl.was2up.appointment.ui.DepartureScreen
 import com.meowl.was2up.appointment.ui.HomeScreen
 import com.meowl.was2up.appointment.ui.InviteScreen
 import com.meowl.was2up.auth.ui.LoginDestination
@@ -82,7 +83,7 @@ fun Was2upNavHost(
             InviteScreen(onBack = onBack)
         }
         composable<DepartureRoute> {
-            InProgressScreen(titleRes = R.string.departure_title, onBack = onBack)
+            DepartureScreen(onBack = onBack)
         }
         composable<RecommendationRoute> {
             RecommendationScreen(onBack = onBack)
