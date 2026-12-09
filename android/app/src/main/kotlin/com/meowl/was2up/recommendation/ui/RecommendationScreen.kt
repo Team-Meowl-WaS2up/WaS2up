@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -23,6 +22,7 @@ import com.meowl.was2up.appointment.data.SavedRecommendation
 import com.meowl.was2up.common.ui.EmptyContent
 import com.meowl.was2up.common.ui.ErrorContent
 import com.meowl.was2up.common.ui.LoadingContent
+import com.meowl.was2up.common.ui.StickerCard
 import com.meowl.was2up.common.ui.Was2upTopBar
 import com.meowl.was2up.common.ui.theme.Dimens
 
@@ -109,7 +109,7 @@ private fun ResultList(state: RecommendationUiState.Result, onRerun: () -> Unit,
 
 @Composable
 private fun StationCard(station: SavedRecommendation) {
-    Card(Modifier.fillMaxWidth()) {
+    StickerCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(Dimens.SpacingMd), verticalArrangement = Arrangement.spacedBy(Dimens.SpacingXs)) {
             Text(
                 stringResource(R.string.recommendation_rank_station, station.rank, station.stationName),

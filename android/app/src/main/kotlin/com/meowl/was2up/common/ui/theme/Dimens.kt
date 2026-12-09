@@ -15,6 +15,12 @@ object Dimens {
     /** 카카오 로그인 버튼 높이(카카오 디자인 가이드 권장 크기). */
     val KakaoButtonHeight = 52.dp
 
+    /** 카카오 로그인 버튼 모서리(카카오 디자인 가이드). 앱 테마의 카드 모서리와 따로 둔다. */
+    val KakaoButtonRadius = 12.dp
+
+    /** 카드 아래 단색 그림자가 내려오는 거리(StickerCard). */
+    val StickerShadowOffset = 4.dp
+
     val ProgressSizeSmall = 20.dp
     val ProgressStrokeSmall = 2.dp
 

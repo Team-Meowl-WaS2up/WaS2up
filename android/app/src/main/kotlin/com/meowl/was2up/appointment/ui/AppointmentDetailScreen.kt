@@ -12,6 +12,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -23,6 +24,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -36,6 +38,7 @@ import com.meowl.was2up.appointment.domain.Participant
 import com.meowl.was2up.appointment.domain.canRequestRecommendation
 import com.meowl.was2up.common.ui.OnReturnEffect
 import com.meowl.was2up.common.ui.StateContent
+import com.meowl.was2up.common.ui.StickerCard
 import com.meowl.was2up.common.ui.UiState
 import com.meowl.was2up.common.ui.Was2upTopBar
 import com.meowl.was2up.common.ui.rememberDateTimeText
@@ -97,8 +100,12 @@ fun AppointmentDetailContent(
                     .padding(Dimens.ScreenPadding),
                 verticalArrangement = Arrangement.spacedBy(Dimens.SpacingLg),
             ) {
-                DetailHeader(detail)
-                ParticipantSection(detail.participants)
+                StickerCard(Modifier.fillMaxWidth()) {
+                    DetailHeader(detail)
+                }
+                StickerCard(Modifier.fillMaxWidth()) {
+                    ParticipantSection(detail.participants)
+                }
                 DetailActions(detail, actions)
                 if (detail.isHost && detail.phase != AppointmentPhase.UPCOMING) {
                     DeleteSection(actionState, onDelete)
@@ -110,7 +117,10 @@ fun AppointmentDetailContent(
 
 @Composable
 private fun DetailHeader(detail: AppointmentDetail) {
-    Column(verticalArrangement = Arrangement.spacedBy(Dimens.SpacingSm)) {
+    Column(
+        modifier = Modifier.padding(Dimens.SpacingMd),
+        verticalArrangement = Arrangement.spacedBy(Dimens.SpacingSm),
+    ) {
         PhaseBadge(detail.phase)
         Text(text = detail.title, style = MaterialTheme.typography.headlineSmall)
         Text(
@@ -130,14 +140,17 @@ private fun DetailHeader(detail: AppointmentDetail) {
 
 @Composable
 private fun ParticipantSection(participants: List<Participant>) {
-    Column {
+    Column(Modifier.padding(vertical = Dimens.SpacingSm)) {
         Text(
             text = stringResource(R.string.appointment_participant_count, participants.size),
             style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.padding(horizontal = Dimens.SpacingMd, vertical = Dimens.SpacingSm),
         )
         participants.forEachIndexed { index, participant ->
-            if (index > 0) HorizontalDivider()
+            if (index > 0) HorizontalDivider(Modifier.padding(horizontal = Dimens.SpacingMd))
             ListItem(
+                // 카드 바탕색이 그대로 보이게 한다.
+                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                 supportingContent = { Text(startText(participant)) },
                 trailingContent = if (participant.isHost) {
                     { Text(stringResource(R.string.appointment_host_label)) }
