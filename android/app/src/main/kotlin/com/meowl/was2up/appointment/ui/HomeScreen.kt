@@ -74,6 +74,9 @@ fun HomeContent(
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = onCreateClick,
+                // 홈에서 가장 먼저 눈이 가야 하는 버튼이라 포인트 색(감 주황)을 쓴다.
+                containerColor = MaterialTheme.colorScheme.tertiary,
+                contentColor = MaterialTheme.colorScheme.onTertiary,
                 icon = { Icon(painterResource(R.drawable.ic_add), contentDescription = null) },
                 text = { Text(stringResource(R.string.appointment_create_title)) },
             )

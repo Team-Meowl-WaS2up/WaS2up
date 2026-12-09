@@ -162,7 +162,7 @@ private fun drawPins(map: KakaoMap, pins: List<StationPin>, selectedRank: Int, s
 
 private class PinStyles(val normal: LabelStyles, val selected: LabelStyles)
 
-/** 순위 표시 모양. 색은 테마에서 가져와 다크 모드에도 맞춘다. 고른 역은 햇살 색으로 크게 보인다. */
+/** 순위 표시 모양. 색은 테마에서 가져와 다크 모드에도 맞춘다. 고른 역은 감 주황으로 크게 보인다. */
 @Composable
 private fun rememberPinStyles(): PinStyles {
     val colors = MaterialTheme.colorScheme

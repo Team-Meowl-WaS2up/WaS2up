@@ -4,7 +4,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 
-// 숲속 마을 테마(SRS 6.3): 크림색 종이 바탕에 나뭇잎·하늘·햇살 색을 얹는다.
+// 숲속 마을 테마(SRS 6.3): 크림색 종이 바탕에 나뭇잎·하늘색을 얹고, 노을빛 감 주황을 포인트로 조금만 쓴다.
 // 화면 코드는 색 코드를 직접 쓰지 않고 MaterialTheme.colorScheme을 쓴다.
 // 글자와 배경의 대비는 4.5:1 이상으로 골랐다(NFR-11).
 
@@ -22,10 +22,15 @@ private val ClearSky = Color(0xFFD6ECF7)
 private val ClearSkyNight = Color(0xFF9CCBEA)
 private val SkyInk = Color(0xFF0E3550)
 
-private val Sunshine = Color(0xFFF6D46B)
-private val SunshineSoft = Color(0xFFFBE9B0)
-private val SunshineDeep = Color(0xFF5C4500)
-private val SunshineInk = Color(0xFF3D2E00)
+// 감 주황: 새 약속 버튼, 고른 추천 역처럼 '지금 볼 곳' 하나에만 쓴다.
+private val Persimmon = Color(0xFFF2894A)
+private val PersimmonSoft = Color(0xFFFDE3CF)
+private val PersimmonDeep = Color(0xFF7A3510)
+private val PersimmonInk = Color(0xFF3B1A06)
+private val PersimmonNight = Color(0xFFFFB68A)
+private val PersimmonNightInk = Color(0xFF4E2100)
+private val PersimmonNightDeep = Color(0xFF6E3412)
+private val PersimmonNightSoft = Color(0xFFFFDCC6)
 
 private val Berry = Color(0xFFB3402F)
 private val BerrySoft = Color(0xFFF6DCD6)
@@ -58,10 +63,10 @@ internal val LightColors = lightColorScheme(
     onSecondary = Color.White,
     secondaryContainer = ClearSky,
     onSecondaryContainer = SkyDeep,
-    tertiary = Sunshine,
-    onTertiary = SunshineInk,
-    tertiaryContainer = SunshineSoft,
-    onTertiaryContainer = SunshineDeep,
+    tertiary = Persimmon,
+    onTertiary = PersimmonInk,
+    tertiaryContainer = PersimmonSoft,
+    onTertiaryContainer = PersimmonDeep,
     error = Berry,
     onError = Color.White,
     errorContainer = BerrySoft,
@@ -91,10 +96,10 @@ internal val DarkColors = darkColorScheme(
     onSecondary = SkyInk,
     secondaryContainer = SkyNight,
     onSecondaryContainer = ClearSky,
-    tertiary = Sunshine,
-    onTertiary = SunshineInk,
-    tertiaryContainer = SunshineDeep,
-    onTertiaryContainer = SunshineSoft,
+    tertiary = PersimmonNight,
+    onTertiary = PersimmonNightInk,
+    tertiaryContainer = PersimmonNightDeep,
+    onTertiaryContainer = PersimmonNightSoft,
     error = BerryNight,
     onError = BerryInk,
     errorContainer = BerryDeep,
