@@ -36,6 +36,8 @@ import com.meowl.was2up.auth.domain.HomeAddress
 import com.meowl.was2up.auth.domain.NICKNAME_MAX_LENGTH
 import com.meowl.was2up.common.ui.Was2upTopBar
 import com.meowl.was2up.common.ui.theme.Dimens
+import com.meowl.was2up.place.AddressSearchSheet
+import com.meowl.was2up.place.displayAddress
 import com.meowl.was2up.common.ui.theme.Was2upTheme
 
 @Composable
@@ -105,9 +107,9 @@ fun ProfileSetupContent(
     }
 
     if (showAddressSheet) {
-        SampleAddressSheet(
+        AddressSearchSheet(
             onSelect = {
-                onHomeAddressSelected(it)
+                onHomeAddressSelected(HomeAddress(address = it.displayAddress(), lat = it.location.lat, lng = it.location.lng))
                 showAddressSheet = false
             },
             onDismiss = { showAddressSheet = false },

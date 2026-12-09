@@ -14,6 +14,7 @@ import com.meowl.was2up.recommendation.RecommendationResult
 import com.meowl.was2up.recommendation.RecommendedStation
 import com.meowl.was2up.recommendation.Recommender
 import javax.inject.Inject
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.cancellation.CancellationException
 
 /** 추천 계산에 쓴 한 사람의 출발지. 결과의 참여자별 거리는 이 목록과 같은 순서다. */
@@ -68,7 +69,10 @@ class RunRecommendationUseCase @Inject constructor(
     private val recommender: Recommender,
 ) {
     suspend operator fun invoke(appointmentId: Long): RunRecommendationResult = try {
-        run(appointmentId)
+        // 카카오가 응답하지 않아도 로딩이 끝나지 않는 일이 없게 전체 시간에 상한을 둔다(NFR-02, NFR-06).
+        // withTimeout 대신 OrNull을 쓰는 이유: 시간 초과 예외는 코루틴 취소 예외라 아래 catch가 다시 던져 버린다.
+        withTimeoutOrNull(TIMEOUT_MS) { run(appointmentId) }
+            ?: RunRecommendationResult.Failed(AppError(AppError.Kind.NETWORK, message = "추천 계산 시간이 초과되었습니다"))
     } catch (e: CancellationException) {
         throw e
     } catch (e: Throwable) {
@@ -103,6 +107,9 @@ class RunRecommendationUseCase @Inject constructor(
 
     private companion object {
         const val MIN_START_POINTS = 2
+
+        /** 목표는 10초(NFR-02)지만 느린 망에서도 끝나게 여유를 둔 한계. */
+        const val TIMEOUT_MS = 30_000L
     }
 }
 

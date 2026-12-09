@@ -2,6 +2,7 @@ package com.meowl.was2up.user.data
 
 import kotlinx.serialization.Serializable
 import retrofit2.http.Body
+import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.PUT
 import retrofit2.http.Query
@@ -13,6 +14,10 @@ interface UserApi {
     /** 닉네임·집 주소를 한 번에 저장·수정한다. 닉네임이 중복이면 409 `NICKNAME_ALREADY_EXISTS`. */
     @PUT("api/v1/users/me")
     suspend fun updateMe(@Body request: UpdateProfileRequest): UserDto
+
+    /** 회원 탈퇴(204). 주선한 약속은 통째로, 다른 약속에서는 내 참여 정보만 지워진다. */
+    @DELETE("api/v1/users/me")
+    suspend fun deleteMe()
 
     /** 닉네임 부분 일치 검색(최대 20건, 본인 제외). 초대할 사람을 찾는다(FR-A-07). */
     @GET("api/v1/users")

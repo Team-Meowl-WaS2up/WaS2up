@@ -15,6 +15,7 @@ import com.meowl.was2up.auth.ui.LoginDestination
 import com.meowl.was2up.auth.ui.LoginScreen
 import com.meowl.was2up.auth.ui.ProfileSetupScreen
 import com.meowl.was2up.common.ui.InProgressScreen
+import com.meowl.was2up.recommendation.ui.RecommendationScreen
 
 /**
  * 앱 전체 내비게이션. 각 화면 PR에서 InProgressScreen을 실제 화면으로 바꾼다.
@@ -83,7 +84,7 @@ fun Was2upNavHost(
             InProgressScreen(titleRes = R.string.departure_title, onBack = onBack)
         }
         composable<RecommendationRoute> {
-            InProgressScreen(titleRes = R.string.recommendation_title, onBack = onBack)
+            RecommendationScreen(onBack = onBack)
         }
         composable<SettingsRoute> {
             InProgressScreen(titleRes = R.string.settings_title, onBack = onBack)

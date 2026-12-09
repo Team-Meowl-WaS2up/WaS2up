@@ -12,7 +12,9 @@ import com.meowl.was2up.recommendation.PlaceSearchClient
 import com.meowl.was2up.recommendation.Recommender
 import com.meowl.was2up.recommendation.Restaurant
 import com.meowl.was2up.recommendation.Station
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -196,5 +198,26 @@ class RunRecommendationUseCaseTest {
         assertEquals(100, item.stationName.length)
         assertEquals(1.0, item.score, 0.0)
         assertEquals(listOf("식당"), item.restaurants.map { it.name })
+    }
+
+    @Test
+    fun `카카오가 응답하지 않으면 30초 뒤 네트워크 오류로 끝난다`() = runTest {
+        val hanging = object : PlaceSearchClient {
+            override suspend fun searchStations(center: LatLng, radiusM: Int, limit: Int): List<Station> {
+                delay(Long.MAX_VALUE)
+                return emptyList()
+            }
+
+            override suspend fun searchRestaurants(center: LatLng, radiusM: Int, keyword: String) = FoodSearchResult(0, emptyList())
+        }
+        val gateway = FakeGateway(
+            appointment(participant(1, "은송", west), participant(2, "서영", east)),
+            MyProfile(1, null),
+        )
+
+        val result = RunRecommendationUseCase(gateway, Recommender(hanging)).invoke(10)
+
+        assertEquals(AppError.Kind.NETWORK, (result as RunRecommendationResult.Failed).error.kind)
+        assertNull(gateway.saved)
     }
 }

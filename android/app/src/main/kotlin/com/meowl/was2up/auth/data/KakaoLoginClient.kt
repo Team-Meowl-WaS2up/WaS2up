@@ -21,6 +21,9 @@ interface KakaoLoginClient {
 
     /** 카카오 쪽 로그인 상태를 지운다. 실패해도 앱 로그아웃은 막지 않는다. */
     suspend fun logout()
+
+    /** 카카오 계정과 이 앱의 연결을 끊는다(탈퇴 시 동의 기록 삭제). */
+    suspend fun unlink()
 }
 
 @Singleton
@@ -41,6 +44,14 @@ class KakaoSdkLoginClient @Inject constructor() : KakaoLoginClient {
     override suspend fun logout() {
         suspendCancellableCoroutine { cont ->
             UserApiClient.instance.logout { cont.resume(Unit) }
+        }
+    }
+
+    override suspend fun unlink() {
+        suspendCancellableCoroutine { cont ->
+            UserApiClient.instance.unlink { error ->
+                if (error == null) cont.resume(Unit) else cont.resumeWith(Result.failure(error))
+            }
         }
     }
 
