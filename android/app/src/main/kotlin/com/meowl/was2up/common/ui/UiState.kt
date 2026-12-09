@@ -2,6 +2,7 @@ package com.meowl.was2up.common.ui
 
 import androidx.annotation.StringRes
 import com.meowl.was2up.R
+import com.meowl.was2up.common.network.AppError
 import java.io.IOException
 
 /**
@@ -19,5 +20,8 @@ sealed interface UiState<out T> {
 }
 
 /** 예외를 화면 오류 상태로 바꾼다. 네트워크 오류는 연결 확인 문구를 보인다. */
-fun Throwable.toErrorState(): UiState.Error =
-    UiState.Error(if (this is IOException) R.string.common_error_network else R.string.common_error)
+fun Throwable.toErrorState(): UiState.Error = when {
+    this is AppError -> UiState.Error(messageRes)
+    this is IOException -> UiState.Error(R.string.common_error_network)
+    else -> UiState.Error(R.string.common_error)
+}

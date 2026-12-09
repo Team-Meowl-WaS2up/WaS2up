@@ -10,8 +10,7 @@ import javax.inject.Singleton
 @Module
 @InstallIn(SingletonComponent::class)
 abstract class AppointmentDataModule {
-    // TODO(yeahsel): FR-A-02 서버 약속 API(S4) 병합 후 실제 Repository로 교체
     @Binds
     @Singleton
-    abstract fun bindAppointmentRepository(impl: FakeAppointmentRepository): AppointmentRepository
+    abstract fun bindAppointmentRepository(impl: RemoteAppointmentRepository): AppointmentRepository
 }

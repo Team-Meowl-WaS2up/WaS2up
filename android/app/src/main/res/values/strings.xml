@@ -32,6 +32,22 @@
     <string name="profile_save">시작하기</string>
     <string name="profile_saving">저장하는 중…</string>
 
+    <!-- 주소·장소 검색 (FR-U-02, FR-A-08) -->
+    <string name="address_search_label">주소 또는 장소 이름</string>
+    <string name="address_search_placeholder">예: 흑석로 84, 중앙대학교</string>
+    <string name="address_search_hint">두 글자 이상 입력하면 찾아 드려요.</string>
+    <string name="address_search_empty">검색 결과가 없어요. 다른 말로 검색해 보세요.</string>
+
+    <!-- 추천 결과 (SCR-07, FR-R-01) -->
+    <string name="recommendation_rerun">다시 추천받기</string>
+    <string name="recommendation_rank_station">%1$d위 %2$s</string>
+    <string name="recommendation_distance">가장 먼 사람 %1$.1fkm · 이동 거리 차이 %2$.1fkm</string>
+    <string name="recommendation_restaurants">근처 음식점: %1$s</string>
+    <string name="recommendation_food_unavailable">음식점 정보를 불러오지 못해 이동 거리만으로 순위를 정했어요.</string>
+    <string name="recommendation_no_candidates">주변 10km 안에서 만날 수 있는 지하철역을 찾지 못했어요.</string>
+    <string name="recommendation_not_enough">출발지를 정한 참여자가 2명 이상이어야 추천받을 수 있어요.</string>
+    <string name="recommendation_not_enough_with_names">출발지를 정한 참여자가 2명 이상이어야 추천받을 수 있어요.\n아직 출발지를 입력하지 않은 사람: %1$s</string>
+
     <!-- 화면 제목 (SCR-02~08) -->
     <string name="home_title">내 약속</string>
     <string name="appointment_detail_title">약속 상세</string>

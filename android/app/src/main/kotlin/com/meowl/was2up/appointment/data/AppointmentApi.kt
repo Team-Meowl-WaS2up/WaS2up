@@ -31,6 +31,10 @@ interface AppointmentApi {
     @POST("api/v1/appointments/{id}/cancel")
     suspend fun cancel(@Path("id") id: Long): AppointmentDetail
 
+    /** 취소됐거나 지난 약속만, 주선자만 삭제할 수 있다. 진행 예정이면 409 `APPOINTMENT_NOT_DELETABLE`. */
+    @DELETE("api/v1/appointments/{id}")
+    suspend fun delete(@Path("id") id: Long)
+
     @POST("api/v1/appointments/{id}/participants")
     suspend fun invite(@Path("id") id: Long, @Body request: InviteRequest): AppointmentDetail
 

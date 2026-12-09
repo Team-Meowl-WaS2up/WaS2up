@@ -67,4 +67,35 @@ class KakaoLiveSmokeTest {
         println("소요 %.1f초 (NFR-02 기준 10초), 음식 정보 ${ok.foodInfoAvailable}".format(sec))
         assertTrue(ok.stations.isNotEmpty())
     }
+
+    /** NFR-02: 참여자 5명(키워드 최대) 기준 10초 이내. 5곳이 서울 전역에 흩어진 가장 느린 경우로 잰다. */
+    @Test
+    fun 다섯_명_기준_소요시간() = runBlocking {
+        val input = RecommendationInput(
+            startPoints = listOf(
+                LatLng(37.5563, 126.9236), // 홍대
+                LatLng(37.5133, 127.1002), // 잠실
+                LatLng(37.4979, 127.0276), // 강남
+                LatLng(37.6584, 127.0617), // 노원
+                LatLng(37.4813, 126.9527), // 서울대입구
+            ),
+            keywords = KeywordWeight.fromParticipants(
+                listOf(
+                    listOf("초밥", "고기", "파스타", "카페", "치킨"),
+                    listOf("초밥", "국밥", "분식"),
+                    listOf("고기", "파스타", "중식"),
+                    listOf("치킨", "이자카야", "곱창"),
+                    listOf("카페", "브런치", "고기"),
+                ),
+            ),
+        )
+        val c = client()
+        repeat(3) { round ->
+            val t0 = System.nanoTime()
+            val ok = assertIs<RecommendationResult.Success>(Recommender(c).recommend(input))
+            val sec = (System.nanoTime() - t0) / 1e9
+            println("5명 ${round + 1}회차: %.1f초, 반경 ${ok.searchRadiusM}m, 음식 정보 ${ok.foodInfoAvailable}, 1위 ${ok.stations.first().station.name}".format(sec))
+            assertTrue(sec < 10.0, "5명 기준 10초를 넘었다: %.1f초".format(sec))
+        }
+    }
 }

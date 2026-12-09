@@ -5,6 +5,10 @@ import com.meowl.was2up.common.network.AppError
 import com.meowl.was2up.common.session.FakeTokenStore
 import com.meowl.was2up.common.session.SessionManager
 import com.meowl.was2up.common.session.SessionState
+import com.meowl.was2up.user.data.UpdateProfileRequest
+import com.meowl.was2up.user.data.UserApi
+import com.meowl.was2up.user.data.UserDto
+import com.meowl.was2up.user.data.UserSearchDto
 import kotlinx.coroutines.runBlocking
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.ResponseBody.Companion.toResponseBody
@@ -16,7 +20,7 @@ import org.junit.Test
 import retrofit2.HttpException
 import retrofit2.Response
 
-class AuthRepositoryTest {
+class AuthServiceTest {
     // 가짜 로그인 클라이언트는 Context를 쓰지 않으므로 생성자를 거치지 않고 빈 인스턴스를 만든다.
     private val context: Context = run {
         val field = sun.misc.Unsafe::class.java.getDeclaredField("theUnsafe").apply { isAccessible = true }
@@ -27,8 +31,15 @@ class AuthRepositoryTest {
         private val token: String? = "kakao-token",
         private val error: Throwable? = null,
         private val logoutError: Throwable? = null,
+        private val unlinkError: Throwable? = null,
     ) : KakaoLoginClient {
         var logoutCalls = 0
+        var unlinkCalls = 0
+
+        override suspend fun unlink() {
+            unlinkCalls++
+            unlinkError?.let { throw it }
+        }
 
         override suspend fun login(activityContext: Context): String = error?.let { throw it } ?: token!!
 
@@ -47,8 +58,23 @@ class AuthRepositoryTest {
         }
     }
 
+    private class FakeUserApi(private val deleteError: Throwable? = null) : UserApi {
+        var deleteCalls = 0
+
+        override suspend fun me(): UserDto = throw UnsupportedOperationException()
+
+        override suspend fun updateMe(request: UpdateProfileRequest): UserDto = throw UnsupportedOperationException()
+
+        override suspend fun deleteMe() {
+            deleteCalls++
+            deleteError?.let { throw it }
+        }
+
+        override suspend fun search(nickname: String): List<UserSearchDto> = throw UnsupportedOperationException()
+    }
+
     private fun repo(kakao: FakeKakao, api: AuthApi, store: FakeTokenStore = FakeTokenStore()) =
-        AuthRepository(kakao, api, SessionManager(store)) to store
+        AuthService(kakao, api, FakeUserApi(), SessionManager(store)) to store
 
     @Test
     fun `처음 로그인하면 카카오 토큰을 서버에 보내고 JWT를 저장하며 프로필 입력이 필요하다`() {
@@ -107,7 +133,7 @@ class AuthRepositoryTest {
     fun `로그아웃하면 앱 토큰이 지워지고 로그인 화면 상태가 된다`() {
         val kakao = FakeKakao()
         val session = SessionManager(FakeTokenStore("jwt", profileComplete = true))
-        val repo = AuthRepository(kakao, FakeAuthApi(), session)
+        val repo = AuthService(kakao, FakeAuthApi(), FakeUserApi(), session)
 
         runBlocking { repo.logout() }
 
@@ -118,8 +144,48 @@ class AuthRepositoryTest {
     @Test
     fun `카카오 로그아웃이 실패해도 앱 로그아웃은 끝낸다`() {
         val store = FakeTokenStore("jwt", profileComplete = true)
-        val repo = AuthRepository(FakeKakao(logoutError = RuntimeException("kakao down")), FakeAuthApi(), SessionManager(store))
+        val repo = AuthService(FakeKakao(logoutError = RuntimeException("kakao down")), FakeAuthApi(), FakeUserApi(), SessionManager(store))
         runBlocking { repo.logout() }
+        assertNull(store.accessToken)
+    }
+
+    @Test
+    fun `탈퇴하면 서버에서 지우고 카카오 연결을 끊은 뒤 로그아웃 상태가 된다`() {
+        val kakao = FakeKakao()
+        val users = FakeUserApi()
+        val store = FakeTokenStore("jwt", profileComplete = true)
+        val session = SessionManager(store)
+
+        val result = runBlocking { AuthService(kakao, FakeAuthApi(), users, session).withdraw() }
+
+        assertTrue(result.isSuccess)
+        assertEquals(1, users.deleteCalls)
+        assertEquals(1, kakao.unlinkCalls)
+        assertNull(store.accessToken)
+        assertEquals(SessionState.LOGGED_OUT, session.state.value)
+    }
+
+    @Test
+    fun `서버 탈퇴가 실패하면 로그인 상태와 카카오 연결을 그대로 둔다`() {
+        val kakao = FakeKakao()
+        val store = FakeTokenStore("jwt", profileComplete = true)
+        val service = AuthService(kakao, FakeAuthApi(), FakeUserApi(deleteError = java.io.IOException("offline")), SessionManager(store))
+
+        val error = runBlocking { service.withdraw() }.exceptionOrNull() as AppError
+
+        assertEquals(AppError.Kind.NETWORK, error.kind)
+        assertEquals(0, kakao.unlinkCalls)
+        assertEquals("jwt", store.accessToken)
+    }
+
+    @Test
+    fun `카카오 연결 끊기가 실패해도 탈퇴는 끝난다`() {
+        val store = FakeTokenStore("jwt", profileComplete = true)
+        val service = AuthService(FakeKakao(unlinkError = RuntimeException("kakao down")), FakeAuthApi(), FakeUserApi(), SessionManager(store))
+
+        val result = runBlocking { service.withdraw() }
+
+        assertTrue(result.isSuccess)
         assertNull(store.accessToken)
     }
 }
