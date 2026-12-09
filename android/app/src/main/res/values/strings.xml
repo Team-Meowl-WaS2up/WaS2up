@@ -9,7 +9,6 @@
     <string name="common_error_network">인터넷 연결을 확인해 주세요.</string>
     <string name="common_retry">다시 시도</string>
     <string name="common_back">뒤로 가기</string>
-    <string name="common_in_progress">준비 중인 화면이에요</string>
     <!-- java.time 패턴. 예: 12월 14일 (일) 오후 7:00 -->
     <string name="common_datetime_format" translatable="false">M월 d일 (E) a h:mm</string>
     <string name="common_separator" translatable="false">" · "</string>
@@ -142,4 +141,15 @@
     <string name="departure_keyword_remove">%1$s 지우기</string>
     <string name="departure_save">저장하기</string>
     <string name="departure_unavailable">지난 약속이나 취소된 약속은 바꿀 수 없어요.</string>
+
+    <!-- 설정 (SCR-08, FR-U-03~05) -->
+    <string name="settings_profile_title">내 프로필</string>
+    <string name="settings_home_help">출발지를 따로 정하지 않은 약속에서 추천받을 때 써요. 주소는 다른 사람에게 보이지 않아요.</string>
+    <string name="settings_profile_save">프로필 저장</string>
+    <string name="settings_profile_saved">저장했어요.</string>
+    <string name="settings_account_title">계정</string>
+    <string name="settings_logout">로그아웃</string>
+    <string name="settings_withdraw">회원 탈퇴</string>
+    <string name="settings_withdraw_confirm_title">정말 탈퇴할까요?</string>
+    <string name="settings_withdraw_confirm_body">내가 만든 약속은 모두 지워지고, 친구 약속에서는 내 출발지와 키워드가 지워져요. 되돌릴 수 없어요.</string>
 </resources>

@@ -46,6 +46,7 @@ import com.meowl.was2up.appointment.domain.AppointmentDetail
 import com.meowl.was2up.appointment.domain.AppointmentPhase
 import com.meowl.was2up.appointment.domain.Participant
 import com.meowl.was2up.appointment.domain.UserSummary
+import com.meowl.was2up.common.ui.ConfirmDialog
 import com.meowl.was2up.common.ui.StateContent
 import com.meowl.was2up.common.ui.StickerCard
 import com.meowl.was2up.common.ui.UiState

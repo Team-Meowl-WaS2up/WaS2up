@@ -45,6 +45,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.meowl.was2up.R
 import com.meowl.was2up.appointment.domain.APPOINTMENT_TITLE_MAX_LENGTH
+import com.meowl.was2up.common.ui.ConfirmDialog
 import com.meowl.was2up.common.ui.DisplayZone
 import com.meowl.was2up.common.ui.StateContent
 import com.meowl.was2up.common.ui.UiState
@@ -240,30 +241,6 @@ private fun SubmitButtons(state: AppointmentEditUiState, actions: AppointmentEdi
             onDismiss = { showCancelConfirm = false },
         )
     }
-}
-
-/** 되돌릴 수 없는 동작(약속 취소·삭제)을 한 번 더 확인한다. */
-@Composable
-fun ConfirmDialog(
-    titleRes: Int,
-    bodyRes: Int,
-    confirmRes: Int,
-    onConfirm: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(titleRes)) },
-        text = { Text(stringResource(bodyRes)) },
-        confirmButton = {
-            TextButton(onClick = onConfirm) {
-                Text(stringResource(confirmRes), color = MaterialTheme.colorScheme.error)
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_dismiss)) }
-        },
-    )
 }
 
 /** 오늘(서울) 이전 날짜는 고를 수 없다. DatePicker는 날짜를 UTC 자정 밀리초로 다룬다. */
