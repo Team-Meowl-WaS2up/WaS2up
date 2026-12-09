@@ -27,6 +27,9 @@ object Dimens {
     /** 화면 좌우 여백. */
     val ScreenPadding = 20.dp
 
+    /** 닉네임 첫 글자 동그라미(초대·참여자 목록). */
+    val AvatarSize = 40.dp
+
     /** 최소 터치 영역(NFR-11). */
     val MinTouchTarget = 48.dp
 

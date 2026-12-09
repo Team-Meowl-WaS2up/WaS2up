@@ -1,0 +1,28 @@
+package com.meowl.was2up.appointment.domain
+
+/** 초대할 때 보이는 다른 사용자. 서버는 닉네임을 입력한 사용자만 돌려준다. */
+data class UserSummary(
+    val id: Long,
+    val nickname: String,
+)
+
+/**
+ * 친구 찾기·초대·내보내기(FR-A-07). 주선자만 초대하고 내보낼 수 있다.
+ * 실패는 [com.meowl.was2up.common.network.AppError]로 던진다. 서버 오류 코드는 [ParticipantErrorCode]에 있다.
+ */
+interface ParticipantRepository {
+    /** 닉네임 부분 일치 검색. 나는 빠지고 최대 20명이다. */
+    suspend fun searchUsers(nickname: String): List<UserSummary>
+
+    /** 초대한 뒤의 약속 상세를 돌려준다. */
+    suspend fun invite(appointmentId: Long, userId: Long): AppointmentDetail
+
+    suspend fun removeParticipant(appointmentId: Long, userId: Long)
+}
+
+/** 초대 화면이 구분해 안내하는 서버 오류 코드(SRS 7.4). */
+object ParticipantErrorCode {
+    const val ALREADY_PARTICIPANT = "ALREADY_PARTICIPANT"
+    const val USER_NOT_FOUND = "USER_NOT_FOUND"
+    const val PARTICIPANT_NOT_FOUND = "PARTICIPANT_NOT_FOUND"
+}

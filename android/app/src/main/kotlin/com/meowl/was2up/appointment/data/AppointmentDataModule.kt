@@ -2,6 +2,7 @@ package com.meowl.was2up.appointment.data
 
 import com.meowl.was2up.appointment.domain.AppointmentEditRepository
 import com.meowl.was2up.appointment.domain.AppointmentRepository
+import com.meowl.was2up.appointment.domain.ParticipantRepository
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -18,4 +19,8 @@ abstract class AppointmentDataModule {
     @Binds
     @Singleton
     abstract fun bindAppointmentEditRepository(impl: RemoteAppointmentRepository): AppointmentEditRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindParticipantRepository(impl: RemoteAppointmentRepository): ParticipantRepository
 }

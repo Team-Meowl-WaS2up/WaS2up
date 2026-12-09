@@ -4,12 +4,14 @@ import com.meowl.was2up.appointment.domain.AppointmentEditRepository
 import com.meowl.was2up.appointment.domain.AppointmentFilter
 import com.meowl.was2up.appointment.domain.AppointmentNotFoundException
 import com.meowl.was2up.appointment.domain.AppointmentRepository
+import com.meowl.was2up.appointment.domain.ParticipantRepository
+import com.meowl.was2up.appointment.domain.UserSummary
 import com.meowl.was2up.auth.data.TokenStore
 import com.meowl.was2up.common.network.AppError
 import com.meowl.was2up.common.network.jwtSubject
 import com.meowl.was2up.user.data.UserRepository
-import javax.inject.Inject
 import java.time.Instant
+import javax.inject.Inject
 import javax.inject.Singleton
 import com.meowl.was2up.appointment.domain.AppointmentDetail as DomainDetail
 import com.meowl.was2up.appointment.domain.AppointmentPhase as DomainPhase
@@ -19,7 +21,7 @@ import com.meowl.was2up.appointment.domain.RecommendedStation as DomainStation
 import com.meowl.was2up.appointment.domain.StartPoint as DomainStart
 
 /**
- * 화면 계층의 [AppointmentRepository]와 [AppointmentEditRepository]를 서버 약속 API로 구현한다(FR-A-01~06).
+ * 화면 계층의 [AppointmentRepository], [AppointmentEditRepository], [ParticipantRepository]를 서버 API로 구현한다(FR-A-01~07).
  * 실패는 [AppError]로, 없는 약속이거나 내가 참여자가 아니면 [AppointmentNotFoundException]으로 던진다.
  */
 @Singleton
@@ -27,7 +29,7 @@ class RemoteAppointmentRepository @Inject constructor(
     private val remote: com.meowl.was2up.appointment.data.AppointmentRepository,
     private val users: UserRepository,
     private val tokens: TokenStore,
-) : AppointmentRepository, AppointmentEditRepository {
+) : AppointmentRepository, AppointmentEditRepository, ParticipantRepository {
 
     override suspend fun getAppointments(filter: AppointmentFilter) =
         when (filter) {
@@ -52,6 +54,16 @@ class RemoteAppointmentRepository @Inject constructor(
 
     override suspend fun deleteAppointment(id: Long) {
         remote.delete(id).getOrThrow()
+    }
+
+    override suspend fun searchUsers(nickname: String): List<UserSummary> =
+        users.search(nickname).getOrThrow().map { UserSummary(id = it.id, nickname = it.nickname) }
+
+    override suspend fun invite(appointmentId: Long, userId: Long): DomainDetail =
+        remote.invite(appointmentId, userId).getOrThrow().toDomain(myUserId())
+
+    override suspend fun removeParticipant(appointmentId: Long, userId: Long) {
+        remote.removeParticipant(appointmentId, userId).getOrThrow()
     }
 
     /** 토큰의 `sub`로 알 수 있으면 네트워크를 쓰지 않고, 못 읽으면 `GET /users/me`로 확인한다. */
