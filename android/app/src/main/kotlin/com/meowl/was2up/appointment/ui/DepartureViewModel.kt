@@ -114,9 +114,10 @@ class DepartureViewModel internal constructor(
         _uiState.update { it.copy(start = start, errorRes = null) }
     }
 
+    /** 집 주소 문자열은 참여자에게 보이므로 보내지 않고, 추천 계산에 필요한 좌표만 출발지로 쓴다. */
     fun useHome() {
         val home = _uiState.value.home ?: return
-        onStartSelected(home)
+        onStartSelected(home.copy(label = null, address = null))
     }
 
     fun clearStart() {

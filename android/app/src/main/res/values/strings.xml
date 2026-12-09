@@ -42,7 +42,10 @@
     <string name="recommendation_rerun">다시 추천받기</string>
     <string name="recommendation_rank_station">%1$d위 %2$s</string>
     <string name="recommendation_distance">가장 먼 사람 %1$.1fkm · 이동 거리 차이 %2$.1fkm</string>
-    <string name="recommendation_restaurants">근처 음식점: %1$s</string>
+    <string name="recommendation_restaurants_title">근처 음식점 %1$d곳</string>
+    <string name="recommendation_no_restaurants">이 역 근처에서 찾은 음식점이 없어요.</string>
+    <string name="recommendation_map_error">지도를 불러오지 못했어요.\n아래 목록에서 순위를 볼 수 있어요.</string>
+    <string name="recommendation_map_preview">지도 자리 (미리보기)</string>
     <string name="recommendation_food_unavailable">음식점 정보를 불러오지 못해 이동 거리만으로 순위를 정했어요.</string>
     <string name="recommendation_no_candidates">주변 10km 안에서 만날 수 있는 지하철역을 찾지 못했어요.</string>
     <string name="recommendation_not_enough">출발지를 정한 참여자가 2명 이상이어야 추천받을 수 있어요.</string>
@@ -127,7 +130,7 @@
     <string name="departure_start_empty">아직 정하지 않았어요</string>
     <string name="departure_start_home">집에서 출발</string>
     <string name="departure_start_place_address">%1$s (%2$s)</string>
-    <string name="departure_start_help">출발지를 정해야 친구가 추천을 받을 때도 내 위치가 들어가요. 집 주소는 다른 사람에게 보이지 않아요.</string>
+    <string name="departure_start_help">출발지를 정해야 친구가 추천을 받을 때도 내 위치가 들어가요. 집에서 출발하면 주소는 보이지 않고, 위치만 추천 계산에 쓰여요.</string>
     <string name="departure_use_home">집에서 출발</string>
     <string name="departure_search_place">다른 곳 검색</string>
     <string name="departure_clear_start">비우기</string>

@@ -1,6 +1,7 @@
 package com.meowl.was2up.common.ui.theme
 
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 /** 화면 간격과 크기. 화면 코드에서 숫자 dp 대신 이 값을 쓴다. */
 object Dimens {
@@ -29,6 +30,19 @@ object Dimens {
 
     /** 닉네임 첫 글자 동그라미(초대·참여자 목록). */
     val AvatarSize = 40.dp
+
+    /** 추천 지도의 역 표시(SCR-07). */
+    val MapPinSize = 22.dp
+    val MapPinSelectedSize = 32.dp
+    val MapPinRing = 3.dp
+    val MapLabelText = 14.sp
+    val MapLabelTextStroke = 2.dp
+
+    /** 추천 결과에서 순위 시트가 처음 올라와 있는 높이. 위쪽은 지도가 보인다. */
+    val RankSheetPeekHeight = 320.dp
+
+    /** 순위 숫자 동그라미. */
+    val RankBadgeSize = 36.dp
 
     /** 최소 터치 영역(NFR-11). */
     val MinTouchTarget = 48.dp

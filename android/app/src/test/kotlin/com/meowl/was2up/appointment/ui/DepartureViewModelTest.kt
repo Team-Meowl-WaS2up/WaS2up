@@ -80,12 +80,12 @@ class DepartureViewModelTest {
     }
 
     @Test
-    fun 집에서_출발을_고르면_집_좌표가_출발지가_된다() {
+    fun 집에서_출발을_고르면_주소는_빼고_집_좌표만_출발지가_된다() {
         val viewModel = viewModel()
 
         viewModel.useHome()
 
-        assertEquals(home, viewModel.uiState.value.start)
+        assertEquals(StartPoint(label = null, address = null, lat = home.lat, lng = home.lng), viewModel.uiState.value.start)
         assertTrue(viewModel.uiState.value.isStartHome)
     }
 
@@ -159,7 +159,7 @@ class DepartureViewModelTest {
 
         val state = viewModel.uiState.value
         assertEquals(R.string.common_error_network, state.errorRes)
-        assertEquals(home, state.start)
+        assertTrue(state.isStartHome)
         assertFalse(state.isSaved)
     }
 
