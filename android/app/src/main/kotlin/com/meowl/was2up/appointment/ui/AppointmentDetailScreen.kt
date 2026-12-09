@@ -1,5 +1,6 @@
 package com.meowl.was2up.appointment.ui
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -52,8 +53,8 @@ data class AppointmentDetailActions(
     val onRecommendationClick: (Long) -> Unit,
     val onInviteClick: (Long) -> Unit,
     val onEditClick: (Long) -> Unit,
-    /** 약속을 지운 뒤 상세 화면을 닫는다. */
-    val onDeleted: () -> Unit,
+    /** 약속을 지우거나 약속에서 나간 뒤 상세 화면을 닫는다. */
+    val onClosed: () -> Unit,
 )
 
 @Composable
@@ -64,14 +65,15 @@ fun AppointmentDetailScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val actionState by viewModel.actionState.collectAsStateWithLifecycle()
     OnReturnEffect(viewModel::refresh)
-    LaunchedEffect(actionState.isDeleted) {
-        if (actionState.isDeleted) actions.onDeleted()
+    LaunchedEffect(actionState.isClosed) {
+        if (actionState.isClosed) actions.onClosed()
     }
     AppointmentDetailContent(
         state = state,
         actionState = actionState,
         onRetry = viewModel::load,
         onDelete = viewModel::delete,
+        onLeave = viewModel::leave,
         actions = actions,
     )
 }
@@ -82,6 +84,7 @@ fun AppointmentDetailContent(
     actionState: DetailActionState,
     onRetry: () -> Unit,
     onDelete: () -> Unit,
+    onLeave: () -> Unit,
     actions: AppointmentDetailActions,
 ) {
     Scaffold(
@@ -108,8 +111,22 @@ fun AppointmentDetailContent(
                     ParticipantSection(detail.participants)
                 }
                 DetailActions(detail, actions)
-                if (detail.isHost && detail.phase != AppointmentPhase.UPCOMING) {
-                    DeleteSection(actionState, onDelete)
+                when {
+                    // 주선자는 나갈 수 없고(약속을 취소해야 한다), 지난·취소 약속만 지울 수 있다.
+                    detail.isHost && detail.phase != AppointmentPhase.UPCOMING -> DangerActionSection(
+                        actionState = actionState,
+                        actionRes = R.string.appointment_delete_action,
+                        confirmTitleRes = R.string.appointment_delete_confirm_title,
+                        confirmBodyRes = R.string.appointment_delete_confirm_body,
+                        onConfirm = onDelete,
+                    )
+                    !detail.isHost -> DangerActionSection(
+                        actionState = actionState,
+                        actionRes = R.string.appointment_leave_action,
+                        confirmTitleRes = R.string.appointment_leave_confirm_title,
+                        confirmBodyRes = R.string.appointment_leave_confirm_body,
+                        onConfirm = onLeave,
+                    )
                 }
             }
         }
@@ -218,9 +235,18 @@ private fun DetailActions(detail: AppointmentDetail, actions: AppointmentDetailA
     }
 }
 
-/** 주선자는 지난 약속과 취소된 약속을 목록에서 지울 수 있다(FR-A-06). */
+/**
+ * 되돌릴 수 없는 동작 버튼: 주선자의 약속 삭제(FR-A-06), 참여자의 약속 나가기(FR-A-07).
+ * 누르면 확인 대화상자를 먼저 띄운다.
+ */
 @Composable
-private fun DeleteSection(actionState: DetailActionState, onDelete: () -> Unit) {
+private fun DangerActionSection(
+    actionState: DetailActionState,
+    @StringRes actionRes: Int,
+    @StringRes confirmTitleRes: Int,
+    @StringRes confirmBodyRes: Int,
+    onConfirm: () -> Unit,
+) {
     var showConfirm by rememberSaveable { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(Dimens.SpacingSm)) {
         actionState.errorRes?.let {
@@ -233,23 +259,23 @@ private fun DeleteSection(actionState: DetailActionState, onDelete: () -> Unit) 
         }
         OutlinedButton(
             onClick = { showConfirm = true },
-            enabled = !actionState.isDeleting,
+            enabled = !actionState.isWorking,
             colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = Dimens.MinTouchTarget),
         ) {
-            Text(stringResource(R.string.appointment_delete_action))
+            Text(stringResource(actionRes))
         }
     }
     if (showConfirm) {
         ConfirmDialog(
-            titleRes = R.string.appointment_delete_confirm_title,
-            bodyRes = R.string.appointment_delete_confirm_body,
-            confirmRes = R.string.appointment_delete_action,
+            titleRes = confirmTitleRes,
+            bodyRes = confirmBodyRes,
+            confirmRes = actionRes,
             onConfirm = {
                 showConfirm = false
-                onDelete()
+                onConfirm()
             },
             onDismiss = { showConfirm = false },
         )

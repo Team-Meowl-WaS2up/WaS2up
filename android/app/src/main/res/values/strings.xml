@@ -108,6 +108,10 @@
     <string name="appointment_delete_confirm_title">약속을 삭제할까요?</string>
     <string name="appointment_delete_confirm_body">참여자 모두의 목록에서 사라지고, 되돌릴 수 없어요.</string>
     <string name="appointment_not_deletable">예정된 약속은 삭제할 수 없어요. 먼저 취소해 주세요.</string>
+    <string name="appointment_leave_action">약속 나가기</string>
+    <string name="appointment_leave_confirm_title">약속에서 나갈까요?</string>
+    <string name="appointment_leave_confirm_body">내 출발지와 키워드도 함께 지워져요. 다시 참여하려면 주선자가 초대해야 해요.</string>
+    <string name="appointment_host_cannot_leave">주선자는 약속에서 나갈 수 없어요. 약속을 취소해 주세요.</string>
 
     <!-- 친구 초대 (SCR-05, FR-A-07) -->
     <string name="invite_search_label">닉네임으로 찾기</string>

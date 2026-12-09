@@ -7,6 +7,9 @@ import com.meowl.was2up.appointment.domain.AppointmentNotFoundException
 import com.meowl.was2up.appointment.domain.AppointmentPhase
 import com.meowl.was2up.appointment.domain.AppointmentRepository
 import com.meowl.was2up.appointment.domain.AppointmentSummary
+import com.meowl.was2up.appointment.domain.Participant
+import com.meowl.was2up.appointment.domain.ParticipantRepository
+import com.meowl.was2up.appointment.domain.UserSummary
 import java.time.Instant
 
 /** 상세 조회만 하는 가짜 저장소. [detail]이 null이면 없는 약속이다. */
@@ -52,12 +55,37 @@ class FakeEditRepository : AppointmentEditRepository {
     }
 }
 
+/** 나가기·내보내기 호출만 기록하는 가짜 저장소. */
+class FakeParticipantRepository : ParticipantRepository {
+    var failure: Exception? = null
+    val removed = mutableListOf<Pair<Long, Long>>()
+
+    override suspend fun searchUsers(nickname: String): List<UserSummary> = emptyList()
+
+    override suspend fun invite(appointmentId: Long, userId: Long): AppointmentDetail = error("not used")
+
+    override suspend fun removeParticipant(appointmentId: Long, userId: Long) {
+        removed += appointmentId to userId
+        failure?.let { throw it }
+    }
+}
+
+fun participant(userId: Long, isHost: Boolean = false, isMe: Boolean = false) = Participant(
+    userId = userId,
+    nickname = "user$userId",
+    isHost = isHost,
+    start = null,
+    keywords = emptyList(),
+    isMe = isMe,
+)
+
 fun detail(
     id: Long = 1,
     title: String = "저녁",
     startsAt: Instant = Instant.parse("2026-12-14T10:00:00Z"),
     phase: AppointmentPhase = AppointmentPhase.UPCOMING,
     isHost: Boolean = true,
+    participants: List<Participant> = emptyList(),
 ) = AppointmentDetail(
     id = id,
     title = title,
@@ -65,6 +93,6 @@ fun detail(
     phase = phase,
     isHost = isHost,
     keywords = emptyList(),
-    participants = emptyList(),
+    participants = participants,
     recommendations = emptyList(),
 )

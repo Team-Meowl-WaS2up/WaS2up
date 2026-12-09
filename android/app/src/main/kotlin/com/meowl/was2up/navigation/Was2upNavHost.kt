@@ -20,7 +20,7 @@ import com.meowl.was2up.settings.ui.SettingsScreen
 
 /**
  * 앱 전체 내비게이션(SCR-01~08).
- * 지금은 항상 로그인 화면에서 시작한다. 토큰 저장(E3)이 생기면 로그인 상태에 따라 바깥에서 [startDestination]을 넘긴다(FR-U-01).
+ * 시작 화면은 MainActivity가 로그인 상태(SessionState)를 보고 [startDestination]으로 넘긴다(FR-U-01).
  */
 @Composable
 fun Was2upNavHost(
@@ -66,7 +66,7 @@ fun Was2upNavHost(
                     onRecommendationClick = { navController.navigate(RecommendationRoute(it)) },
                     onInviteClick = { navController.navigate(InviteRoute(it)) },
                     onEditClick = { navController.navigate(AppointmentEditRoute(it)) },
-                    onDeleted = onBack,
+                    onClosed = onBack,
                 ),
             )
         }

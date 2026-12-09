@@ -7,7 +7,7 @@ data class UserSummary(
 )
 
 /**
- * 친구 찾기·초대·내보내기(FR-A-07). 주선자만 초대하고 내보낼 수 있다.
+ * 친구 찾기·초대·내보내기·나가기(FR-A-07). 주선자만 초대하고 남을 내보낼 수 있고, 참여자는 본인만 나갈 수 있다.
  * 실패는 [com.meowl.was2up.common.network.AppError]로 던진다. 서버 오류 코드는 [ParticipantErrorCode]에 있다.
  */
 interface ParticipantRepository {
@@ -17,6 +17,7 @@ interface ParticipantRepository {
     /** 초대한 뒤의 약속 상세를 돌려준다. */
     suspend fun invite(appointmentId: Long, userId: Long): AppointmentDetail
 
+    /** 주선자가 [userId]를 내보내거나, 참여자가 자기 ID로 약속에서 나간다. */
     suspend fun removeParticipant(appointmentId: Long, userId: Long)
 }
 
@@ -25,4 +26,5 @@ object ParticipantErrorCode {
     const val ALREADY_PARTICIPANT = "ALREADY_PARTICIPANT"
     const val USER_NOT_FOUND = "USER_NOT_FOUND"
     const val PARTICIPANT_NOT_FOUND = "PARTICIPANT_NOT_FOUND"
+    const val HOST_CANNOT_LEAVE = "HOST_CANNOT_LEAVE"
 }
