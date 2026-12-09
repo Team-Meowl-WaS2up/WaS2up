@@ -24,6 +24,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.meowl.was2up.R
 import com.meowl.was2up.appointment.domain.AppointmentFilter
+import com.meowl.was2up.common.ui.OnReturnEffect
 import com.meowl.was2up.common.ui.StateContent
 import com.meowl.was2up.common.ui.Was2upTopBar
 import com.meowl.was2up.common.ui.theme.Dimens
@@ -36,6 +37,7 @@ fun HomeScreen(
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    OnReturnEffect(viewModel::refresh)
     HomeContent(
         state = state,
         onFilterSelected = viewModel::selectFilter,

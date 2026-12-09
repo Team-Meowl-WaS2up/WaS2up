@@ -1,5 +1,6 @@
 package com.meowl.was2up.appointment.data
 
+import com.meowl.was2up.appointment.domain.AppointmentEditRepository
 import com.meowl.was2up.appointment.domain.AppointmentFilter
 import com.meowl.was2up.appointment.domain.AppointmentNotFoundException
 import com.meowl.was2up.appointment.domain.AppointmentRepository
@@ -8,6 +9,7 @@ import com.meowl.was2up.common.network.AppError
 import com.meowl.was2up.common.network.jwtSubject
 import com.meowl.was2up.user.data.UserRepository
 import javax.inject.Inject
+import java.time.Instant
 import javax.inject.Singleton
 import com.meowl.was2up.appointment.domain.AppointmentDetail as DomainDetail
 import com.meowl.was2up.appointment.domain.AppointmentPhase as DomainPhase
@@ -17,7 +19,7 @@ import com.meowl.was2up.appointment.domain.RecommendedStation as DomainStation
 import com.meowl.was2up.appointment.domain.StartPoint as DomainStart
 
 /**
- * 화면 계층의 [AppointmentRepository]를 서버 약속 API로 구현한다(FR-A-02, FR-A-03).
+ * 화면 계층의 [AppointmentRepository]와 [AppointmentEditRepository]를 서버 약속 API로 구현한다(FR-A-01~06).
  * 실패는 [AppError]로, 없는 약속이거나 내가 참여자가 아니면 [AppointmentNotFoundException]으로 던진다.
  */
 @Singleton
@@ -25,7 +27,7 @@ class RemoteAppointmentRepository @Inject constructor(
     private val remote: com.meowl.was2up.appointment.data.AppointmentRepository,
     private val users: UserRepository,
     private val tokens: TokenStore,
-) : AppointmentRepository {
+) : AppointmentRepository, AppointmentEditRepository {
 
     override suspend fun getAppointments(filter: AppointmentFilter) =
         when (filter) {
@@ -36,6 +38,20 @@ class RemoteAppointmentRepository @Inject constructor(
     override suspend fun getAppointment(id: Long): DomainDetail {
         val detail = remote.detail(id).getOrElse { throw it.asNotFoundIfMissing(id) }
         return detail.toDomain(myUserId())
+    }
+
+    override suspend fun createAppointment(title: String, startsAt: Instant): DomainDetail =
+        remote.create(title, startsAt).getOrThrow().toDomain(myUserId())
+
+    override suspend fun updateAppointment(id: Long, title: String, startsAt: Instant): DomainDetail =
+        remote.update(id, title, startsAt).getOrThrow().toDomain(myUserId())
+
+    override suspend fun cancelAppointment(id: Long) {
+        remote.cancel(id).getOrThrow()
+    }
+
+    override suspend fun deleteAppointment(id: Long) {
+        remote.delete(id).getOrThrow()
     }
 
     /** 토큰의 `sub`로 알 수 있으면 네트워크를 쓰지 않고, 못 읽으면 `GET /users/me`로 확인한다. */

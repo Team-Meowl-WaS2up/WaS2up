@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
@@ -16,9 +17,16 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.meowl.was2up.R
@@ -26,6 +34,7 @@ import com.meowl.was2up.appointment.domain.AppointmentDetail
 import com.meowl.was2up.appointment.domain.AppointmentPhase
 import com.meowl.was2up.appointment.domain.Participant
 import com.meowl.was2up.appointment.domain.canRequestRecommendation
+import com.meowl.was2up.common.ui.OnReturnEffect
 import com.meowl.was2up.common.ui.StateContent
 import com.meowl.was2up.common.ui.UiState
 import com.meowl.was2up.common.ui.Was2upTopBar
@@ -39,6 +48,8 @@ data class AppointmentDetailActions(
     val onRecommendationClick: (Long) -> Unit,
     val onInviteClick: (Long) -> Unit,
     val onEditClick: (Long) -> Unit,
+    /** 약속을 지운 뒤 상세 화면을 닫는다. */
+    val onDeleted: () -> Unit,
 )
 
 @Composable
@@ -47,13 +58,26 @@ fun AppointmentDetailScreen(
     viewModel: AppointmentDetailViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    AppointmentDetailContent(state = state, onRetry = viewModel::load, actions = actions)
+    val actionState by viewModel.actionState.collectAsStateWithLifecycle()
+    OnReturnEffect(viewModel::refresh)
+    LaunchedEffect(actionState.isDeleted) {
+        if (actionState.isDeleted) actions.onDeleted()
+    }
+    AppointmentDetailContent(
+        state = state,
+        actionState = actionState,
+        onRetry = viewModel::load,
+        onDelete = viewModel::delete,
+        actions = actions,
+    )
 }
 
 @Composable
 fun AppointmentDetailContent(
     state: UiState<AppointmentDetail>,
+    actionState: DetailActionState,
     onRetry: () -> Unit,
+    onDelete: () -> Unit,
     actions: AppointmentDetailActions,
 ) {
     Scaffold(
@@ -76,6 +100,9 @@ fun AppointmentDetailContent(
                 DetailHeader(detail)
                 ParticipantSection(detail.participants)
                 DetailActions(detail, actions)
+                if (detail.isHost && detail.phase != AppointmentPhase.UPCOMING) {
+                    DeleteSection(actionState, onDelete)
+                }
             }
         }
     }
@@ -174,5 +201,43 @@ private fun DetailActions(detail: AppointmentDetail, actions: AppointmentDetailA
                 }
             }
         }
+    }
+}
+
+/** 주선자는 지난 약속과 취소된 약속을 목록에서 지울 수 있다(FR-A-06). */
+@Composable
+private fun DeleteSection(actionState: DetailActionState, onDelete: () -> Unit) {
+    var showConfirm by rememberSaveable { mutableStateOf(false) }
+    Column(verticalArrangement = Arrangement.spacedBy(Dimens.SpacingSm)) {
+        actionState.errorRes?.let {
+            Text(
+                text = stringResource(it),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
+            )
+        }
+        OutlinedButton(
+            onClick = { showConfirm = true },
+            enabled = !actionState.isDeleting,
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = Dimens.MinTouchTarget),
+        ) {
+            Text(stringResource(R.string.appointment_delete_action))
+        }
+    }
+    if (showConfirm) {
+        ConfirmDialog(
+            titleRes = R.string.appointment_delete_confirm_title,
+            bodyRes = R.string.appointment_delete_confirm_body,
+            confirmRes = R.string.appointment_delete_action,
+            onConfirm = {
+                showConfirm = false
+                onDelete()
+            },
+            onDismiss = { showConfirm = false },
+        )
     }
 }

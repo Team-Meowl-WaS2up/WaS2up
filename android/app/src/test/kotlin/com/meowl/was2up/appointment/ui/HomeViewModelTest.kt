@@ -96,6 +96,20 @@ class HomeViewModelTest {
         assertEquals(listOf(2L, 3L), viewModel.shownIds())
     }
 
+    @Test
+    fun 돌아와서_새로_불러오는_동안_보이던_목록을_그대로_둔다() {
+        val slow = CompletableDeferred<Unit>()
+        val repository = FakeRepository()
+        val viewModel = HomeViewModel(repository)
+
+        repository.gate = slow
+        viewModel.refresh()
+
+        assertEquals(listOf(1L), viewModel.shownIds())
+        slow.complete(Unit)
+        assertEquals(2, repository.requested.size)
+    }
+
     private fun HomeViewModel.shownIds(): List<Long> {
         val state = uiState.value.appointments
         check(state is UiState.Success) { "expected Success but was $state" }

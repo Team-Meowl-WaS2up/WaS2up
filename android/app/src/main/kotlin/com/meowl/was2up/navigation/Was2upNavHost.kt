@@ -6,10 +6,10 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
-import androidx.navigation.toRoute
 import com.meowl.was2up.R
 import com.meowl.was2up.appointment.ui.AppointmentDetailActions
 import com.meowl.was2up.appointment.ui.AppointmentDetailScreen
+import com.meowl.was2up.appointment.ui.AppointmentEditScreen
 import com.meowl.was2up.appointment.ui.HomeScreen
 import com.meowl.was2up.auth.ui.LoginDestination
 import com.meowl.was2up.auth.ui.LoginScreen
@@ -65,17 +65,17 @@ fun Was2upNavHost(
                     onRecommendationClick = { navController.navigate(RecommendationRoute(it)) },
                     onInviteClick = { navController.navigate(InviteRoute(it)) },
                     onEditClick = { navController.navigate(AppointmentEditRoute(it)) },
+                    onDeleted = onBack,
                 ),
             )
         }
-        composable<AppointmentEditRoute> { entry ->
-            val route = entry.toRoute<AppointmentEditRoute>()
-            val titleRes = if (route.appointmentId == null) {
-                R.string.appointment_create_title
-            } else {
-                R.string.appointment_edit_title
-            }
-            InProgressScreen(titleRes = titleRes, onBack = onBack)
+        composable<AppointmentEditRoute> {
+            AppointmentEditScreen(
+                onBack = onBack,
+                onCreated = { id ->
+                    navController.navigate(AppointmentDetailRoute(id)) { popUpTo<AppointmentEditRoute> { inclusive = true } }
+                },
+            )
         }
         composable<InviteRoute> {
             InProgressScreen(titleRes = R.string.invite_title, onBack = onBack)
