@@ -1,5 +1,6 @@
 package com.meowl.was2up.auth.data
 
+import android.util.Log
 import com.meowl.was2up.auth.domain.AuthRepository
 import com.meowl.was2up.auth.domain.LoginCanceledException
 import com.meowl.was2up.auth.domain.LoginResult
@@ -16,7 +17,12 @@ class RemoteAuthRepository @Inject constructor(
         val activity = activities.current() ?: throw AppError(AppError.Kind.UNKNOWN, message = "로그인 창을 띄울 화면이 없습니다")
         val result = service.loginWithKakao(activity)
         val error = result.exceptionOrNull()
+        if (error != null) Log.w(TAG, "카카오 로그인 실패", error)
         if (error is AppError && error.kind == AppError.Kind.CANCELLED) throw LoginCanceledException()
         return LoginResult(isNewUser = result.getOrThrow())
+    }
+
+    private companion object {
+        const val TAG = "WaS2upLogin"
     }
 }
