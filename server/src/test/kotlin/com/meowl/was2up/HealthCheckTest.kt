@@ -1,6 +1,8 @@
 package com.meowl.was2up
 
 import com.meowl.was2up.auth.service.JwtTokenProvider
+import com.meowl.was2up.user.entity.User
+import com.meowl.was2up.user.repository.UserRepository
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
@@ -22,6 +24,9 @@ class HealthCheckTest {
     @Autowired
     lateinit var tokenProvider: JwtTokenProvider
 
+    @Autowired
+    lateinit var users: UserRepository
+
     @Test
     fun `로그인하지 않아도 헬스 체크는 UP이다`() {
         mockMvc.perform(get("/api/v1/health"))
@@ -31,7 +36,10 @@ class HealthCheckTest {
 
     @Test
     fun `로그인한 사용자가 없는 경로를 부르면 NOT_FOUND 오류 형식으로 응답한다`() {
-        mockMvc.perform(get("/api/v1/nothing").header(HttpHeaders.AUTHORIZATION, "Bearer ${tokenProvider.issue(1L)}"))
+        val user = users.findByKakaoId(999_001L) ?: users.saveAndFlush(User(kakaoId = 999_001L))
+        val token = tokenProvider.issue(requireNotNull(user.id))
+
+        mockMvc.perform(get("/api/v1/nothing").header(HttpHeaders.AUTHORIZATION, "Bearer $token"))
             .andExpect(status().isNotFound)
             .andExpect(jsonPath("$.code").value("NOT_FOUND"))
     }

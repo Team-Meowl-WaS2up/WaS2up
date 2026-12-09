@@ -18,6 +18,7 @@ enum class ErrorCode(
     NICKNAME_ALREADY_EXISTS(HttpStatus.CONFLICT, "이미 사용 중인 닉네임입니다."),
     APPOINTMENT_NOT_FOUND(HttpStatus.NOT_FOUND, "약속을 찾을 수 없습니다."),
     APPOINTMENT_CANCELED(HttpStatus.CONFLICT, "이미 취소된 약속입니다."),
+    APPOINTMENT_NOT_DELETABLE(HttpStatus.CONFLICT, "진행 예정인 약속은 삭제할 수 없습니다. 먼저 취소해 주세요."),
     USER_NOT_FOUND(HttpStatus.NOT_FOUND, "사용자를 찾을 수 없습니다."),
     ALREADY_PARTICIPANT(HttpStatus.CONFLICT, "이미 참여 중인 사용자입니다."),
     PARTICIPANT_NOT_FOUND(HttpStatus.NOT_FOUND, "이 약속의 참여자가 아닙니다."),

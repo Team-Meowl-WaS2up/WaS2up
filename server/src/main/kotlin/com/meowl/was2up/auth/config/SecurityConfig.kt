@@ -3,7 +3,6 @@ package com.meowl.was2up.auth.config
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.http.HttpMethod
-import org.springframework.security.config.Customizer
 import org.springframework.security.config.annotation.web.builders.HttpSecurity
 import org.springframework.security.config.http.SessionCreationPolicy
 import org.springframework.security.web.SecurityFilterChain
@@ -15,6 +14,7 @@ class SecurityConfig {
     fun securityFilterChain(
         http: HttpSecurity,
         errorHandlers: RestAuthErrorHandlers,
+        authenticationConverter: ExistingUserAuthenticationConverter,
     ): SecurityFilterChain {
         http
             .csrf { it.disable() }
@@ -31,7 +31,7 @@ class SecurityConfig {
                 it.authenticationEntryPoint(errorHandlers).accessDeniedHandler(errorHandlers)
             }.oauth2ResourceServer {
                 it
-                    .jwt(Customizer.withDefaults())
+                    .jwt { jwt -> jwt.jwtAuthenticationConverter(authenticationConverter) }
                     .authenticationEntryPoint(errorHandlers)
                     .accessDeniedHandler(errorHandlers)
             }

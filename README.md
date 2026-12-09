@@ -50,6 +50,7 @@ cd server
    - `isNewUser`는 프로필(닉네임)이 아직 없으면 `true`다. 앱은 `true`면 프로필 입력 화면으로 보낸다.
 3. 이후 모든 요청에 `Authorization: Bearer <JWT>` 헤더를 넣는다. JWT는 21일 뒤 만료되고, 만료되면 1번부터 다시 한다.
 4. 내 프로필: `GET`·`PUT /api/v1/users/me` (`nickname` 1~20자, `homeAddress`, `homeLat`, `homeLng`). 닉네임이 중복이면 409 `NICKNAME_ALREADY_EXISTS`.
+5. 회원 탈퇴: `DELETE /api/v1/users/me` → 204. 내가 주선한 약속은 통째로, 다른 약속에서는 내 참여 정보만 삭제된다. 탈퇴한 사용자의 토큰은 이후 모든 API에서 401이고, 같은 카카오 계정으로 다시 로그인하면 신규 가입이다.
 
 #### 약속 (SRS 7.3)
 
@@ -60,6 +61,7 @@ cd server
   `participants[]`(`userId, nickname, isHost, start{label,address,lat,lng}|null, keywords[]`)와 `recommendations[]`(순위 순, 추천 전에는 빈 배열)를 포함한다.
 - `PATCH /api/v1/appointments/{id}` `{ "title"?, "startsAt"? }`: 보낸 항목만 수정, 상세 응답. **주선자만**(아니면 403). 둘 다 없거나 지난 시각이면 400.
 - `POST /api/v1/appointments/{id}/cancel`: 취소, 상세 응답. **주선자만**. 데이터는 지우지 않고 `status`만 `CANCELED`가 된다.
+- `DELETE /api/v1/appointments/{id}` → 204. **주선자만**, 취소됐거나 시작 시각이 지난 약속만 삭제할 수 있다(진행 예정이면 409 `APPOINTMENT_NOT_DELETABLE`). 참여자·키워드·추천도 함께 사라진다.
 - 이미 취소된 약속을 수정하거나 다시 취소하면 409 `APPOINTMENT_CANCELED`.
 - `GET /api/v1/users?nickname=`: 초대할 사용자 검색. 닉네임 부분 일치(대소문자 무시), 최대 20건, 본인 제외. `[{ "id", "nickname" }]`.
 - `POST /api/v1/appointments/{id}/participants` `{ "userId": 12 }` → 201, 상세 응답. **주선자만.** 수락 없이 바로 참여자가 된다.

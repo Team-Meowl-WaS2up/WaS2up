@@ -55,6 +55,13 @@ class UserService(
         return UserResponse.from(user)
     }
 
+    /** 회원 탈퇴(FR-U-05). 내가 주선한 약속은 통째로, 다른 약속에서는 내 참여 정보만 사라진다(SRS 10장 8번). */
+    @Transactional
+    fun deleteMe(userId: Long) {
+        find(userId)
+        users.deleteCascadingById(userId)
+    }
+
     /** 토큰은 유효한데 사용자가 이미 탈퇴했다면 로그인이 필요한 상태로 본다. */
     private fun find(userId: Long): User = users.findById(userId).orElseThrow { ApiException(ErrorCode.UNAUTHORIZED) }
 
