@@ -94,6 +94,8 @@ private sealed interface PinTag {
     data class Station(val rank: Int) : PinTag
 
     data class Restaurant(val index: Int) : PinTag
+
+    data object Meeting : PinTag
 }
 
 /**
@@ -113,6 +115,8 @@ fun StationMap(
     onRestaurantClick: (Int) -> Unit = {},
     starts: List<StartPin> = emptyList(),
     meeting: MeetingPin? = null,
+    /** 약속 식당 별을 눌렀다. 별이 아래 핀을 덮고 있어도 눌러서 해제할 수 있어야 한다. */
+    onMeetingClick: () -> Unit = {},
     /** 우리 핀이 아닌 지도 위 가게를 눌렀다. 카카오 장소 ID, 지도에 적힌 이름, 누른 위치가 온다. */
     onPoiClick: (poiId: String, name: String, lat: Double, lng: Double) -> Unit = { _, _, _, _ -> },
 ) {
@@ -130,6 +134,7 @@ fun StationMap(
     val lifecycleOwner = LocalLifecycleOwner.current
     val currentOnPinClick by rememberUpdatedState(onPinClick)
     val currentOnRestaurantClick by rememberUpdatedState(onRestaurantClick)
+    val currentOnMeetingClick by rememberUpdatedState(onMeetingClick)
     val currentOnPoiClick by rememberUpdatedState(onPoiClick)
     var kakaoMap by remember { mutableStateOf<KakaoMap?>(null) }
     val mapView = remember { MapView(context) }
@@ -151,6 +156,7 @@ fun StationMap(
                         when (val tag = label.tag) {
                             is PinTag.Station -> currentOnPinClick(tag.rank)
                             is PinTag.Restaurant -> currentOnRestaurantClick(tag.index)
+                            PinTag.Meeting -> currentOnMeetingClick()
                         }
                         true
                     }
@@ -264,7 +270,9 @@ private fun drawPins(
             LabelOptions.from(LatLng.from(it.lat, it.lng))
                 .setStyles(styles.meeting)
                 .setTexts(LabelTextBuilder().setTexts(it.label))
-                .setRank(Long.MAX_VALUE),
+                .setRank(Long.MAX_VALUE)
+                .setClickable(true)
+                .setTag(PinTag.Meeting),
         )
     }
     starts.forEach { s ->

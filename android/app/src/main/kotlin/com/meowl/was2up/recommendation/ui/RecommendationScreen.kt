@@ -239,6 +239,10 @@ private fun ResultContent(
                     },
                     starts = startPins,
                     meeting = meetingPin,
+                    onMeetingClick = {
+                        selectedRestaurant = null
+                        state.confirmedRestaurant?.let(placeActions.onPickPlace)
+                    },
                     onPoiClick = { poiId, name, lat, lng ->
                         selectedRestaurant = null
                         placeActions.onPickPoi(poiId, name, lat, lng)
