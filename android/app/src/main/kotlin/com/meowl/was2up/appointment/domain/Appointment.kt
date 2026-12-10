@@ -36,6 +36,8 @@ data class Participant(
     /** 약속별 출발지. null이면 앱이 사용자의 집 좌표를 쓴다. */
     val start: StartPoint?,
     val keywords: List<String>,
+    /** 로그인한 사용자 본인인지. 데이터 계층이 내 ID와 비교해 채운다. */
+    val isMe: Boolean = false,
 )
 
 /** 저장된 추천 결과 한 줄. 추천 결과 화면(Y6)에서 필드를 더 쓴다. */

@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 창 배경과 런처 아이콘처럼 Compose 밖에서 쓰는 색. 앱 화면 색은 common/ui/theme/Color.kt에 있다.
-     임시 값이다. SRS 6.3이 확정되면 Color.kt와 함께 바꾼다. -->
+     숲속 마을 테마(SRS 6.3). Color.kt와 함께 바꾼다. -->
 <resources>
-    <color name="brand_primary">#4F46E5</color>
-    <color name="window_background_light">#FFFBFF</color>
-    <color name="window_background_dark">#1B1B1F</color>
-    <color name="launcher_background">#FFFFFF</color>
+    <color name="brand_primary">#3D7A45</color>
+    <color name="window_background_light">#FBF6E6</color>
+    <color name="window_background_dark">#1E1A14</color>
+    <color name="launcher_background">#FBF6E6</color>
 </resources>

@@ -24,6 +24,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.meowl.was2up.R
 import com.meowl.was2up.appointment.domain.AppointmentFilter
+import com.meowl.was2up.common.ui.OnReturnEffect
 import com.meowl.was2up.common.ui.StateContent
 import com.meowl.was2up.common.ui.Was2upTopBar
 import com.meowl.was2up.common.ui.theme.Dimens
@@ -36,6 +37,7 @@ fun HomeScreen(
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    OnReturnEffect(viewModel::refresh)
     HomeContent(
         state = state,
         onFilterSelected = viewModel::selectFilter,
@@ -72,6 +74,9 @@ fun HomeContent(
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = onCreateClick,
+                // 홈에서 가장 먼저 눈이 가야 하는 버튼이라 포인트 색(감 주황)을 쓴다.
+                containerColor = MaterialTheme.colorScheme.tertiary,
+                contentColor = MaterialTheme.colorScheme.onTertiary,
                 icon = { Icon(painterResource(R.drawable.ic_add), contentDescription = null) },
                 text = { Text(stringResource(R.string.appointment_create_title)) },
             )

@@ -6,20 +6,21 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
-import androidx.navigation.toRoute
-import com.meowl.was2up.R
 import com.meowl.was2up.appointment.ui.AppointmentDetailActions
 import com.meowl.was2up.appointment.ui.AppointmentDetailScreen
+import com.meowl.was2up.appointment.ui.AppointmentEditScreen
+import com.meowl.was2up.appointment.ui.DepartureScreen
 import com.meowl.was2up.appointment.ui.HomeScreen
+import com.meowl.was2up.appointment.ui.InviteScreen
 import com.meowl.was2up.auth.ui.LoginDestination
 import com.meowl.was2up.auth.ui.LoginScreen
 import com.meowl.was2up.auth.ui.ProfileSetupScreen
-import com.meowl.was2up.common.ui.InProgressScreen
 import com.meowl.was2up.recommendation.ui.RecommendationScreen
+import com.meowl.was2up.settings.ui.SettingsScreen
 
 /**
- * 앱 전체 내비게이션. 각 화면 PR에서 InProgressScreen을 실제 화면으로 바꾼다.
- * 지금은 항상 로그인 화면에서 시작한다. 토큰 저장(E3)이 생기면 로그인 상태에 따라 바깥에서 [startDestination]을 넘긴다(FR-U-01).
+ * 앱 전체 내비게이션(SCR-01~08).
+ * 시작 화면은 MainActivity가 로그인 상태(SessionState)를 보고 [startDestination]으로 넘긴다(FR-U-01).
  */
 @Composable
 fun Was2upNavHost(
@@ -65,29 +66,29 @@ fun Was2upNavHost(
                     onRecommendationClick = { navController.navigate(RecommendationRoute(it)) },
                     onInviteClick = { navController.navigate(InviteRoute(it)) },
                     onEditClick = { navController.navigate(AppointmentEditRoute(it)) },
+                    onClosed = onBack,
                 ),
             )
         }
-        composable<AppointmentEditRoute> { entry ->
-            val route = entry.toRoute<AppointmentEditRoute>()
-            val titleRes = if (route.appointmentId == null) {
-                R.string.appointment_create_title
-            } else {
-                R.string.appointment_edit_title
-            }
-            InProgressScreen(titleRes = titleRes, onBack = onBack)
+        composable<AppointmentEditRoute> {
+            AppointmentEditScreen(
+                onBack = onBack,
+                onCreated = { id ->
+                    navController.navigate(AppointmentDetailRoute(id)) { popUpTo<AppointmentEditRoute> { inclusive = true } }
+                },
+            )
         }
         composable<InviteRoute> {
-            InProgressScreen(titleRes = R.string.invite_title, onBack = onBack)
+            InviteScreen(onBack = onBack)
         }
         composable<DepartureRoute> {
-            InProgressScreen(titleRes = R.string.departure_title, onBack = onBack)
+            DepartureScreen(onBack = onBack)
         }
         composable<RecommendationRoute> {
             RecommendationScreen(onBack = onBack)
         }
         composable<SettingsRoute> {
-            InProgressScreen(titleRes = R.string.settings_title, onBack = onBack)
+            SettingsScreen(onBack = onBack)
         }
     }
 }

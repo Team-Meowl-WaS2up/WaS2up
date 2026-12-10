@@ -1,5 +1,6 @@
 package com.meowl.was2up.appointment.ui
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -9,16 +10,26 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.meowl.was2up.R
@@ -26,7 +37,10 @@ import com.meowl.was2up.appointment.domain.AppointmentDetail
 import com.meowl.was2up.appointment.domain.AppointmentPhase
 import com.meowl.was2up.appointment.domain.Participant
 import com.meowl.was2up.appointment.domain.canRequestRecommendation
+import com.meowl.was2up.common.ui.ConfirmDialog
+import com.meowl.was2up.common.ui.OnReturnEffect
 import com.meowl.was2up.common.ui.StateContent
+import com.meowl.was2up.common.ui.StickerCard
 import com.meowl.was2up.common.ui.UiState
 import com.meowl.was2up.common.ui.Was2upTopBar
 import com.meowl.was2up.common.ui.rememberDateTimeText
@@ -39,6 +53,8 @@ data class AppointmentDetailActions(
     val onRecommendationClick: (Long) -> Unit,
     val onInviteClick: (Long) -> Unit,
     val onEditClick: (Long) -> Unit,
+    /** 약속을 지우거나 약속에서 나간 뒤 상세 화면을 닫는다. */
+    val onClosed: () -> Unit,
 )
 
 @Composable
@@ -47,13 +63,28 @@ fun AppointmentDetailScreen(
     viewModel: AppointmentDetailViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    AppointmentDetailContent(state = state, onRetry = viewModel::load, actions = actions)
+    val actionState by viewModel.actionState.collectAsStateWithLifecycle()
+    OnReturnEffect(viewModel::refresh)
+    LaunchedEffect(actionState.isClosed) {
+        if (actionState.isClosed) actions.onClosed()
+    }
+    AppointmentDetailContent(
+        state = state,
+        actionState = actionState,
+        onRetry = viewModel::load,
+        onDelete = viewModel::delete,
+        onLeave = viewModel::leave,
+        actions = actions,
+    )
 }
 
 @Composable
 fun AppointmentDetailContent(
     state: UiState<AppointmentDetail>,
+    actionState: DetailActionState,
     onRetry: () -> Unit,
+    onDelete: () -> Unit,
+    onLeave: () -> Unit,
     actions: AppointmentDetailActions,
 ) {
     Scaffold(
@@ -73,9 +104,30 @@ fun AppointmentDetailContent(
                     .padding(Dimens.ScreenPadding),
                 verticalArrangement = Arrangement.spacedBy(Dimens.SpacingLg),
             ) {
-                DetailHeader(detail)
-                ParticipantSection(detail.participants)
+                StickerCard(Modifier.fillMaxWidth()) {
+                    DetailHeader(detail)
+                }
+                StickerCard(Modifier.fillMaxWidth()) {
+                    ParticipantSection(detail.participants)
+                }
                 DetailActions(detail, actions)
+                when {
+                    // 주선자는 나갈 수 없고(약속을 취소해야 한다), 지난·취소 약속만 지울 수 있다.
+                    detail.isHost && detail.phase != AppointmentPhase.UPCOMING -> DangerActionSection(
+                        actionState = actionState,
+                        actionRes = R.string.appointment_delete_action,
+                        confirmTitleRes = R.string.appointment_delete_confirm_title,
+                        confirmBodyRes = R.string.appointment_delete_confirm_body,
+                        onConfirm = onDelete,
+                    )
+                    !detail.isHost -> DangerActionSection(
+                        actionState = actionState,
+                        actionRes = R.string.appointment_leave_action,
+                        confirmTitleRes = R.string.appointment_leave_confirm_title,
+                        confirmBodyRes = R.string.appointment_leave_confirm_body,
+                        onConfirm = onLeave,
+                    )
+                }
             }
         }
     }
@@ -83,7 +135,10 @@ fun AppointmentDetailContent(
 
 @Composable
 private fun DetailHeader(detail: AppointmentDetail) {
-    Column(verticalArrangement = Arrangement.spacedBy(Dimens.SpacingSm)) {
+    Column(
+        modifier = Modifier.padding(Dimens.SpacingMd),
+        verticalArrangement = Arrangement.spacedBy(Dimens.SpacingSm),
+    ) {
         PhaseBadge(detail.phase)
         Text(text = detail.title, style = MaterialTheme.typography.headlineSmall)
         Text(
@@ -103,14 +158,17 @@ private fun DetailHeader(detail: AppointmentDetail) {
 
 @Composable
 private fun ParticipantSection(participants: List<Participant>) {
-    Column {
+    Column(Modifier.padding(vertical = Dimens.SpacingSm)) {
         Text(
             text = stringResource(R.string.appointment_participant_count, participants.size),
             style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.padding(horizontal = Dimens.SpacingMd, vertical = Dimens.SpacingSm),
         )
         participants.forEachIndexed { index, participant ->
-            if (index > 0) HorizontalDivider()
+            if (index > 0) HorizontalDivider(Modifier.padding(horizontal = Dimens.SpacingMd))
             ListItem(
+                // 카드 바탕색이 그대로 보이게 한다.
+                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                 supportingContent = { Text(startText(participant)) },
                 trailingContent = if (participant.isHost) {
                     { Text(stringResource(R.string.appointment_host_label)) }
@@ -124,10 +182,10 @@ private fun ParticipantSection(participants: List<Participant>) {
     }
 }
 
-/** 출발지 이름 → 주소 순으로 보이고, 입력하지 않았으면 집에서 출발한다고 보인다. */
+/** 출발지 이름 → 주소 순으로 보인다. 정하지 않은 사람은 다른 사람이 추천을 받을 때 빠지므로 미정으로 보인다. */
 @Composable
 private fun startText(participant: Participant): String {
-    val start = participant.start ?: return stringResource(R.string.appointment_start_home)
+    val start = participant.start ?: return stringResource(R.string.appointment_start_unset)
     val place = start.label ?: start.address ?: return stringResource(R.string.appointment_start_set)
     return stringResource(R.string.appointment_start_place, place)
 }
@@ -174,5 +232,52 @@ private fun DetailActions(detail: AppointmentDetail, actions: AppointmentDetailA
                 }
             }
         }
+    }
+}
+
+/**
+ * 되돌릴 수 없는 동작 버튼: 주선자의 약속 삭제(FR-A-06), 참여자의 약속 나가기(FR-A-07).
+ * 누르면 확인 대화상자를 먼저 띄운다.
+ */
+@Composable
+private fun DangerActionSection(
+    actionState: DetailActionState,
+    @StringRes actionRes: Int,
+    @StringRes confirmTitleRes: Int,
+    @StringRes confirmBodyRes: Int,
+    onConfirm: () -> Unit,
+) {
+    var showConfirm by rememberSaveable { mutableStateOf(false) }
+    Column(verticalArrangement = Arrangement.spacedBy(Dimens.SpacingSm)) {
+        actionState.errorRes?.let {
+            Text(
+                text = stringResource(it),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
+            )
+        }
+        OutlinedButton(
+            onClick = { showConfirm = true },
+            enabled = !actionState.isWorking,
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = Dimens.MinTouchTarget),
+        ) {
+            Text(stringResource(actionRes))
+        }
+    }
+    if (showConfirm) {
+        ConfirmDialog(
+            titleRes = confirmTitleRes,
+            bodyRes = confirmBodyRes,
+            confirmRes = actionRes,
+            onConfirm = {
+                showConfirm = false
+                onConfirm()
+            },
+            onDismiss = { showConfirm = false },
+        )
     }
 }

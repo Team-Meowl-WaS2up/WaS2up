@@ -44,11 +44,16 @@ class HomeViewModel @Inject constructor(
     }
 
     /** 현재 탭을 다시 불러온다. 앞선 요청은 취소해 늦게 온 응답이 다른 탭 목록을 덮지 않게 한다. */
-    fun load() {
+    fun load() = fetch(showLoading = true)
+
+    /** 다른 화면에서 돌아왔을 때. 보이던 목록을 그대로 둔 채 새로 불러와 깜빡이지 않게 한다. */
+    fun refresh() = fetch(showLoading = _uiState.value.appointments is UiState.Error)
+
+    private fun fetch(showLoading: Boolean) {
         val filter = _uiState.value.filter
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
-            _uiState.update { it.copy(appointments = UiState.Loading) }
+            if (showLoading) _uiState.update { it.copy(appointments = UiState.Loading) }
             val result = try {
                 val appointments = repository.getAppointments(filter)
                 if (appointments.isEmpty()) UiState.Empty else UiState.Success(appointments)

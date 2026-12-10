@@ -9,7 +9,6 @@
     <string name="common_error_network">인터넷 연결을 확인해 주세요.</string>
     <string name="common_retry">다시 시도</string>
     <string name="common_back">뒤로 가기</string>
-    <string name="common_in_progress">준비 중인 화면이에요</string>
     <!-- java.time 패턴. 예: 12월 14일 (일) 오후 7:00 -->
     <string name="common_datetime_format" translatable="false">M월 d일 (E) a h:mm</string>
     <string name="common_separator" translatable="false">" · "</string>
@@ -42,7 +41,10 @@
     <string name="recommendation_rerun">다시 추천받기</string>
     <string name="recommendation_rank_station">%1$d위 %2$s</string>
     <string name="recommendation_distance">가장 먼 사람 %1$.1fkm · 이동 거리 차이 %2$.1fkm</string>
-    <string name="recommendation_restaurants">근처 음식점: %1$s</string>
+    <string name="recommendation_restaurants_title">근처 음식점 %1$d곳</string>
+    <string name="recommendation_no_restaurants">이 역 근처에서 찾은 음식점이 없어요.</string>
+    <string name="recommendation_map_error">지도를 불러오지 못했어요.\n아래 목록에서 순위를 볼 수 있어요.</string>
+    <string name="recommendation_map_preview">지도 자리 (미리보기)</string>
     <string name="recommendation_food_unavailable">음식점 정보를 불러오지 못해 이동 거리만으로 순위를 정했어요.</string>
     <string name="recommendation_no_candidates">주변 10km 안에서 만날 수 있는 지하철역을 찾지 못했어요.</string>
     <string name="recommendation_not_enough">출발지를 정한 참여자가 2명 이상이어야 추천받을 수 있어요.</string>
@@ -74,11 +76,84 @@
     <string name="appointment_no_nickname">(닉네임 없음)</string>
     <string name="appointment_more_keywords">+%1$d</string>
     <string name="appointment_top_station">추천 1위 %1$s</string>
-    <string name="appointment_start_home">집에서 출발</string>
+    <string name="appointment_start_unset">출발지 미정</string>
     <string name="appointment_start_set">출발지 입력함</string>
     <string name="appointment_start_place">%1$s에서 출발</string>
     <string name="appointment_action_recommend">추천 받기</string>
     <string name="appointment_action_view_recommendation">추천 결과 보기</string>
     <string name="appointment_needs_participants_hint">참여자가 2명 이상이어야 추천받을 수 있어요.</string>
     <string name="appointment_not_found">약속을 찾을 수 없어요. 삭제되었거나 참여자가 아닐 수 있어요.</string>
+
+    <!-- 공통 버튼 -->
+    <string name="common_ok">확인</string>
+    <string name="common_dismiss">돌아가기</string>
+
+    <!-- 약속 생성·수정·취소·삭제 (SCR-04, FR-A-01, FR-A-04~06) -->
+    <string name="appointment_title_label">약속 이름</string>
+    <string name="appointment_title_placeholder">예: 기말 끝나고 저녁</string>
+    <string name="appointment_title_help">%1$d/%2$d</string>
+    <string name="appointment_when_label">날짜와 시간</string>
+    <!-- java.time 패턴. 예: 2026년 12월 14일 (월) / 오후 7:00 -->
+    <string name="appointment_date_format" translatable="false">yyyy년 M월 d일 (E)</string>
+    <string name="appointment_time_format" translatable="false">a h:mm</string>
+    <string name="appointment_time_past">지금보다 뒤의 시각을 골라 주세요.</string>
+    <string name="appointment_edit_save">저장하기</string>
+    <string name="appointment_saving">저장하는 중…</string>
+    <string name="appointment_edit_unavailable">지난 약속이나 취소된 약속은 고칠 수 없어요.</string>
+    <string name="appointment_already_canceled">이미 취소된 약속이에요.</string>
+    <string name="appointment_cancel_action">약속 취소</string>
+    <string name="appointment_cancel_confirm_title">약속을 취소할까요?</string>
+    <string name="appointment_cancel_confirm_body">취소한 약속은 참여자 모두의 지난 약속 탭으로 옮겨지고, 되돌릴 수 없어요.</string>
+    <string name="appointment_delete_action">약속 삭제</string>
+    <string name="appointment_delete_confirm_title">약속을 삭제할까요?</string>
+    <string name="appointment_delete_confirm_body">참여자 모두의 목록에서 사라지고, 되돌릴 수 없어요.</string>
+    <string name="appointment_not_deletable">예정된 약속은 삭제할 수 없어요. 먼저 취소해 주세요.</string>
+    <string name="appointment_leave_action">약속 나가기</string>
+    <string name="appointment_leave_confirm_title">약속에서 나갈까요?</string>
+    <string name="appointment_leave_confirm_body">내 출발지와 키워드도 함께 지워져요. 다시 참여하려면 주선자가 초대해야 해요.</string>
+    <string name="appointment_host_cannot_leave">주선자는 약속에서 나갈 수 없어요. 약속을 취소해 주세요.</string>
+
+    <!-- 친구 초대 (SCR-05, FR-A-07) -->
+    <string name="invite_search_label">닉네임으로 찾기</string>
+    <string name="invite_search_placeholder">예: 은송</string>
+    <string name="invite_search_hint">초대할 친구의 닉네임을 입력해 주세요.</string>
+    <string name="invite_search_empty">그 닉네임을 쓰는 사람이 없어요.</string>
+    <string name="invite_action">초대</string>
+    <string name="invite_joined">참여 중</string>
+    <string name="invite_remove_action">내보내기</string>
+    <string name="invite_remove_confirm_title">참여자를 내보낼까요?</string>
+    <string name="invite_remove_confirm_body">내보낸 사람의 출발지와 키워드도 함께 지워져요. 다시 초대할 수 있어요.</string>
+    <string name="invite_unavailable">주선자만, 예정된 약속에서만 친구를 초대할 수 있어요.</string>
+    <string name="invite_already_participant">이미 참여 중인 사람이에요.</string>
+    <string name="invite_user_not_found">탈퇴했거나 찾을 수 없는 사용자예요.</string>
+    <string name="invite_participant_gone">이미 약속에서 나간 사람이에요.</string>
+
+    <!-- 내 출발지와 키워드 (SCR-06, FR-A-08, FR-A-09) -->
+    <string name="departure_start_label">출발지</string>
+    <string name="departure_start_empty">아직 정하지 않았어요</string>
+    <string name="departure_start_home">집에서 출발</string>
+    <string name="departure_start_place_address">%1$s (%2$s)</string>
+    <string name="departure_start_help">출발지를 정해야 친구가 추천을 받을 때도 내 위치가 들어가요. 집에서 출발하면 주소는 보이지 않고, 위치만 추천 계산에 쓰여요.</string>
+    <string name="departure_use_home">집에서 출발</string>
+    <string name="departure_search_place">다른 곳 검색</string>
+    <string name="departure_clear_start">비우기</string>
+    <string name="departure_keyword_label">먹고 싶은 음식 (%1$d/%2$d)</string>
+    <string name="departure_keyword_placeholder">예: 초밥, 마라탕</string>
+    <string name="departure_keyword_add">추가</string>
+    <string name="departure_keyword_empty">넣은 키워드가 많은 역의 순위가 올라가요.</string>
+    <string name="departure_keyword_suggestions">이런 건 어때요?</string>
+    <string name="departure_keyword_remove">%1$s 지우기</string>
+    <string name="departure_save">저장하기</string>
+    <string name="departure_unavailable">지난 약속이나 취소된 약속은 바꿀 수 없어요.</string>
+
+    <!-- 설정 (SCR-08, FR-U-03~05) -->
+    <string name="settings_profile_title">내 프로필</string>
+    <string name="settings_home_help">출발지를 따로 정하지 않은 약속에서 추천받을 때 써요. 주소는 다른 사람에게 보이지 않아요.</string>
+    <string name="settings_profile_save">프로필 저장</string>
+    <string name="settings_profile_saved">저장했어요.</string>
+    <string name="settings_account_title">계정</string>
+    <string name="settings_logout">로그아웃</string>
+    <string name="settings_withdraw">회원 탈퇴</string>
+    <string name="settings_withdraw_confirm_title">정말 탈퇴할까요?</string>
+    <string name="settings_withdraw_confirm_body">내가 만든 약속은 모두 지워지고, 친구 약속에서는 내 출발지와 키워드가 지워져요. 되돌릴 수 없어요.</string>
 </resources>
