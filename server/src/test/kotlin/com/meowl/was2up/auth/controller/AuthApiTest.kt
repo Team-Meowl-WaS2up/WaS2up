@@ -108,26 +108,4 @@ class AuthApiTest {
         val payload = String(java.util.Base64.getUrlDecoder().decode(jwt.split(".")[1]))
         return JsonPath.read(payload, "$.sub")
     }
-
-    @Test
-    fun `카카오가 준 이메일이 내 프로필에 저장된다`() {
-        kakao.register("kakao-token-mail", 444L, email = "Mail.Test@Example.com")
-
-        val body = login("kakao-token-mail").andExpect(status().isOk).andReturn().response.contentAsString
-
-        mockMvc.perform(get("/api/v1/users/me").header(HttpHeaders.AUTHORIZATION, "Bearer ${jwtFrom(body)}"))
-            .andExpect(jsonPath("$.email").value("Mail.Test@Example.com"))
-    }
-
-    @Test
-    fun `이미 다른 사람이 쓰는 이메일이면 로그인은 되고 이메일은 비어 있다`() {
-        kakao.register("kakao-token-dup1", 555L, email = "dup@example.com")
-        kakao.register("kakao-token-dup2", 556L, email = "DUP@example.com")
-        login("kakao-token-dup1").andExpect(status().isOk)
-
-        val body = login("kakao-token-dup2").andExpect(status().isOk).andReturn().response.contentAsString
-
-        mockMvc.perform(get("/api/v1/users/me").header(HttpHeaders.AUTHORIZATION, "Bearer ${jwtFrom(body)}"))
-            .andExpect(jsonPath("$.email").doesNotExist())
-    }
 }

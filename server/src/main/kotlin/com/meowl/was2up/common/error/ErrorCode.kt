@@ -15,6 +15,7 @@ enum class ErrorCode(
     FORBIDDEN(HttpStatus.FORBIDDEN, "권한이 없습니다."),
     NOT_FOUND(HttpStatus.NOT_FOUND, "요청한 자원을 찾을 수 없습니다."),
     CONFLICT(HttpStatus.CONFLICT, "현재 상태와 충돌하는 요청입니다."),
+    NICKNAME_ALREADY_EXISTS(HttpStatus.CONFLICT, "이미 사용 중인 닉네임입니다."),
     INVITE_CODE_NOT_FOUND(HttpStatus.NOT_FOUND, "초대 링크가 올바르지 않습니다."),
     APPOINTMENT_NOT_FOUND(HttpStatus.NOT_FOUND, "약속을 찾을 수 없습니다."),
     APPOINTMENT_CANCELED(HttpStatus.CONFLICT, "이미 취소된 약속입니다."),

@@ -37,7 +37,6 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -103,7 +102,6 @@ fun InviteContent(state: InviteUiState, actions: InviteActions) {
                     .padding(Dimens.ScreenPadding),
                 verticalArrangement = Arrangement.spacedBy(Dimens.SpacingLg),
             ) {
-                ShareLinkButton(title = detail.title, inviteCode = detail.inviteCode)
                 SearchSection(state, actions)
                 state.errorRes?.let {
                     Text(
@@ -128,7 +126,7 @@ private fun SearchSection(state: InviteUiState, actions: InviteActions) {
             label = { Text(stringResource(R.string.invite_search_label)) },
             placeholder = { Text(stringResource(R.string.invite_search_placeholder)) },
             singleLine = true,
-            keyboardOptions = anyLanguageKeyboard(ImeAction.Search, KeyboardType.Email),
+            keyboardOptions = anyLanguageKeyboard(ImeAction.Search),
             modifier = Modifier.fillMaxWidth(),
         )
         when (val results = state.results) {
@@ -277,22 +275,4 @@ private fun InviteContentPreview() {
             actions = InviteActions({}, {}, {}, {}, {}, {}),
         )
     }
-}
-
-/** 초대 링크를 다른 앱(카카오톡 등)으로 보낸다. 링크를 누르면 앱이 열리고 이 약속에 들어온다. */
-@Composable
-private fun ShareLinkButton(title: String, inviteCode: String) {
-    if (inviteCode.isBlank()) return
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val message = stringResource(R.string.invite_share_message, title, "was2up://join?code=$inviteCode")
-    val chooserTitle = stringResource(R.string.invite_share_chooser)
-    Button(
-        onClick = {
-            val send = android.content.Intent(android.content.Intent.ACTION_SEND)
-                .setType("text/plain")
-                .putExtra(android.content.Intent.EXTRA_TEXT, message)
-            context.startActivity(android.content.Intent.createChooser(send, chooserTitle))
-        },
-        modifier = Modifier.fillMaxWidth().heightIn(min = Dimens.MinTouchTarget),
-    ) { Text(stringResource(R.string.invite_share_action)) }
 }

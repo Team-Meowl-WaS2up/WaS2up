@@ -194,6 +194,20 @@ class AppointmentService(
         return toDetail(appointment)
     }
 
+    /**
+     * 추천에 쓰인 출발지·키워드·참여자가 달라졌을 때 저장된 추천을 비운다. 낡은 순위를 계속 보여 주지 않고, 다음에 결과를 열 때
+     * 앱이 새로 계산해 저장한다. 낡은 순위로 정한 약속 장소(역)도 함께 해제한다. 약속 식당은 직접 고른 것이라 그대로 둔다.
+     */
+    @Transactional
+    fun invalidateRecommendations(appointment: Appointment) {
+        val id = requireNotNull(appointment.id)
+        if (recommendations.findByAppointmentIdOrderByRank(id).isEmpty() && appointment.confirmedStationName == null) return
+        appointment.clearConfirmedStation()
+        appointments.saveAndFlush(appointment)
+        recommendations.deleteByAppointmentId(id)
+        recommendations.flush()
+    }
+
     private fun requireUpcoming(appointment: Appointment) {
         requireNotCanceled(appointment)
         if (AppointmentPhase.of(appointment.status, appointment.startsAt, now()) != AppointmentPhase.UPCOMING) {

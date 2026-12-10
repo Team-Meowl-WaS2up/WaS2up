@@ -11,7 +11,7 @@ data class UserSummary(
  * 실패는 [com.meowl.was2up.common.network.AppError]로 던진다. 서버 오류 코드는 [ParticipantErrorCode]에 있다.
  */
 interface ParticipantRepository {
-    /** 이메일이 정확히 같은 사용자를 찾는다(대소문자 무시). 나와 없는 이메일은 빈 목록이다. 매개변수 이름은 옛 닉네임 검색에서 왔다. */
+    /** 닉네임에 [nickname]이 들어 있는 사용자를 찾는다(부분 일치, 대소문자 무시, 최대 20명). 나는 빠진다. */
     suspend fun searchUsers(nickname: String): List<UserSummary>
 
     /** 초대 링크의 코드로 약속에 들어와 그 약속 ID를 돌려준다. 이미 참여 중이어도 성공이다. */

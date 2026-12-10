@@ -23,12 +23,12 @@ import org.springframework.web.bind.annotation.RestController
 class UserController(
     private val userService: UserService,
 ) {
-    /** 약속에 초대할 사용자를 이메일로 찾는다(FR-A-07). */
+    /** 약속에 초대할 사용자를 닉네임으로 찾는다(FR-A-07). */
     @GetMapping
     fun search(
         @AuthenticationPrincipal jwt: Jwt,
-        @RequestParam email: String,
-    ): List<UserSearchResponse> = userService.search(jwt.userId(), email)
+        @RequestParam nickname: String,
+    ): List<UserSearchResponse> = userService.search(jwt.userId(), nickname)
 
     @GetMapping("/me")
     fun getMe(
