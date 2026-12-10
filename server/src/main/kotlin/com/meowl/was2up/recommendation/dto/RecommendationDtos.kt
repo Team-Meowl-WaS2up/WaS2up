@@ -56,4 +56,14 @@ data class RestaurantItemRequest(
     val name: String,
     @field:Size(max = 200)
     val category: String = "",
+    @field:Size(max = 255)
+    val address: String = "",
+    @field:DecimalMin("-90.0")
+    @field:DecimalMax("90.0")
+    val lat: Double? = null,
+    @field:DecimalMin("-180.0")
+    @field:DecimalMax("180.0")
+    val lng: Double? = null,
+    @field:Size(max = 300)
+    val placeUrl: String = "",
 )

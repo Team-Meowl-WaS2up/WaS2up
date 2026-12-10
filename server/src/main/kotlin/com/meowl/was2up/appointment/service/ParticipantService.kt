@@ -5,6 +5,7 @@ import com.meowl.was2up.appointment.dto.UpdateMyParticipationRequest
 import com.meowl.was2up.appointment.entity.AppointmentStatus
 import com.meowl.was2up.appointment.entity.Participant
 import com.meowl.was2up.appointment.entity.ParticipantKeyword
+import com.meowl.was2up.appointment.repository.AppointmentRepository
 import com.meowl.was2up.appointment.repository.ParticipantKeywordRepository
 import com.meowl.was2up.appointment.repository.ParticipantRepository
 import com.meowl.was2up.common.error.ApiException
@@ -21,7 +22,34 @@ class ParticipantService(
     private val participants: ParticipantRepository,
     private val keywords: ParticipantKeywordRepository,
     private val users: UserRepository,
+    private val appointments: AppointmentRepository,
+    private val clock: java.time.Clock,
 ) {
+    /**
+     * 초대 링크의 코드로 약속에 들어온다. 이미 참여 중이면 그대로 성공한다.
+     * 취소됐거나 이미 시작한 약속에는 들어올 수 없다.
+     */
+    @Transactional
+    fun join(
+        userId: Long,
+        code: String,
+    ): AppointmentDetailResponse {
+        val appointment = appointments.findByInviteCode(code.trim()) ?: throw ApiException(ErrorCode.INVITE_CODE_NOT_FOUND)
+        val appointmentId = requireNotNull(appointment.id)
+        if (participants.existsByAppointmentIdAndUserId(appointmentId, userId)) {
+            return appointmentService.getDetail(userId, appointmentId)
+        }
+        if (appointment.status == AppointmentStatus.CANCELED) throw ApiException(ErrorCode.APPOINTMENT_CANCELED)
+        if (!appointment.startsAt.isAfter(java.time.Instant.now(clock))) throw ApiException(ErrorCode.APPOINTMENT_NOT_UPCOMING)
+        val user = users.findById(userId).orElseThrow { ApiException(ErrorCode.UNAUTHORIZED) }
+        try {
+            participants.saveAndFlush(Participant(appointment = appointment, user = user))
+        } catch (e: DataIntegrityViolationException) {
+            // 같은 링크를 동시에 두 번 눌러 이미 들어와 있다.
+        }
+        return appointmentService.getDetail(userId, appointmentId)
+    }
+
     /** 주선자만 초대할 수 있다. 취소된 약속에는 초대할 수 없다. */
     @Transactional
     fun invite(

@@ -41,6 +41,8 @@ class RecommendationService(
         }
         requireConsecutiveRanks(request.items)
 
+        // 새로 계산하면 순위가 바뀌므로 이전에 정한 약속 장소는 해제한다.
+        appointment.clearConfirmedStation()
         recommendations.deleteByAppointmentId(appointmentId)
         // 같은 순위로 다시 넣을 때 (약속, 순위) 유일 제약에 걸리지 않도록 삭제를 먼저 DB에 반영한다.
         recommendations.flush()
@@ -71,7 +73,7 @@ class RecommendationService(
         gapM = gapM,
         matchedCount = matchedCount,
         score = score,
-        restaurantsJson = jsonMapper.writeValueAsString(restaurants.map { RestaurantResponse(it.name.trim(), it.category.trim()) }),
+        restaurantsJson = jsonMapper.writeValueAsString(restaurants.map { RestaurantResponse(it.name.trim(), it.category.trim(), it.address.trim(), it.lat, it.lng, it.placeUrl.trim()) }),
         computedAt = computedAt,
     )
 }

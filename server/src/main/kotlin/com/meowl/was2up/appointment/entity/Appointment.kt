@@ -28,6 +28,16 @@ class Appointment(
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     var status: AppointmentStatus = AppointmentStatus.ACTIVE,
+    /** 주선자가 확정한 약속 장소(역). 확정 전에는 null이다. */
+    @Column(name = "confirmed_station_name", length = 100)
+    var confirmedStationName: String? = null,
+    @Column(name = "confirmed_station_lat")
+    var confirmedStationLat: Double? = null,
+    @Column(name = "confirmed_station_lng")
+    var confirmedStationLng: Double? = null,
+    /** 초대 링크에 들어가는 코드. 약속을 만들 때 정해지고 바뀌지 않는다. */
+    @Column(name = "invite_code", nullable = false, updatable = false, length = 32)
+    var inviteCode: String = newInviteCode(),
     @Column(name = "created_at", nullable = false, updatable = false)
     var createdAt: Instant = Instant.now(),
     @Column(name = "updated_at", nullable = false)
@@ -37,8 +47,18 @@ class Appointment(
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     var id: Long? = null
 
+    fun clearConfirmedStation() {
+        confirmedStationName = null
+        confirmedStationLat = null
+        confirmedStationLng = null
+    }
+
     @PreUpdate
     fun touch() {
         updatedAt = Instant.now()
+    }
+
+    companion object {
+        fun newInviteCode(): String = java.util.UUID.randomUUID().toString().replace("-", "").take(16)
     }
 }

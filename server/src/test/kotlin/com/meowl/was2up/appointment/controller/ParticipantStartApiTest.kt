@@ -96,6 +96,75 @@ class ParticipantStartApiTest {
         result.andExpect(status().isBadRequest).andExpect(jsonPath("$.code").value("INVALID_REQUEST"))
     }
 
+    // ----- 출발지를 비운 참여자의 집 좌표 대체 -----
+
+    private fun userWithHome(nickname: String, lat: Double, lng: Double) =
+        users.saveAndFlush(
+            User(kakaoId = nextKakaoId++, nickname = nickname, homeAddress = "서울 마포구 양화로 160", homeLat = lat, homeLng = lng),
+        )
+
+    private fun detailAs(
+        viewer: User,
+        appointment: Appointment,
+    ): ResultActions =
+        mockMvc.perform(
+            org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                .get("/api/v1/appointments/${appointment.id}")
+                .header(HttpHeaders.AUTHORIZATION, bearer(viewer)),
+        )
+
+    @Test
+    fun `출발지를 비운 참여자는 집 좌표를 약 1km로 뭉뚱그려 채우고 주소는 주지 않는다`() {
+        val host = user("미미")
+        val guest = userWithHome("보미", lat = 37.55724, lng = 126.92456)
+        val appointment = appointment(host)
+        participants.saveAndFlush(Participant(appointment, guest))
+
+        detailAs(host, appointment)
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.participants[1].start.lat").value(37.56))
+            .andExpect(jsonPath("$.participants[1].start.lng").value(126.92))
+            .andExpect(jsonPath("$.participants[1].start.fromHome").value(true))
+            .andExpect(jsonPath("$.participants[1].start.address").doesNotExist())
+            .andExpect(jsonPath("$.participants[1].start.label").doesNotExist())
+    }
+
+    @Test
+    fun `직접 입력한 출발지는 정확한 값 그대로이고 fromHome이 아니다`() {
+        val host = userWithHome("미미", lat = 37.1, lng = 127.1)
+        val appointment = appointment(host)
+        update(host, appointment.id!!, body("[]", start(lat = "37.50861", lng = "126.95712", label = "흑석동"))).andExpect(status().isOk)
+
+        detailAs(host, appointment)
+            .andExpect(jsonPath("$.participants[0].start.lat").value(37.50861))
+            .andExpect(jsonPath("$.participants[0].start.lng").value(126.95712))
+            .andExpect(jsonPath("$.participants[0].start.label").value("흑석동"))
+            .andExpect(jsonPath("$.participants[0].start.fromHome").value(false))
+    }
+
+    @Test
+    fun `출발지도 집도 없으면 start는 없다`() {
+        val host = user("미미")
+        val appointment = appointment(host)
+
+        detailAs(host, appointment).andExpect(jsonPath("$.participants[0].start").doesNotExist())
+    }
+
+    @Test
+    fun `출발지를 비우면 집 좌표로 돌아가고 다른 참여자에게도 뭉뚱그린 값만 보인다`() {
+        val host = userWithHome("미미", lat = 37.4979, lng = 127.0276)
+        val guest = user("보미")
+        val appointment = appointment(host)
+        participants.saveAndFlush(Participant(appointment, guest))
+        update(host, appointment.id!!, body("[]", start())).andExpect(status().isOk)
+        update(host, appointment.id!!, body("[]")).andExpect(status().isOk)
+
+        detailAs(guest, appointment)
+            .andExpect(jsonPath("$.participants[0].start.lat").value(37.5))
+            .andExpect(jsonPath("$.participants[0].start.lng").value(127.03))
+            .andExpect(jsonPath("$.participants[0].start.fromHome").value(true))
+    }
+
     // ----- 저장 -----
 
     @Test

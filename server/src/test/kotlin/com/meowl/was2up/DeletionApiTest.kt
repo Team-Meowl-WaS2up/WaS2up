@@ -193,7 +193,7 @@ class DeletionApiTest {
         val token = bearer(leaver)
         withdraw(leaver).andExpect(status().isNoContent)
 
-        listOf("/api/v1/users/me", "/api/v1/users?nickname=a", "/api/v1/appointments").forEach { path ->
+        listOf("/api/v1/users/me", "/api/v1/users?email=a@b.c", "/api/v1/appointments").forEach { path ->
             mockMvc.perform(get(path).header(HttpHeaders.AUTHORIZATION, token))
                 .andExpect(status().isUnauthorized)
                 .andExpect(jsonPath("$.code").value("UNAUTHORIZED"))
@@ -208,6 +208,6 @@ class DeletionApiTest {
         withdraw(leaver).andExpect(status().isNoContent)
 
         assertEquals(null, users.findByKakaoId(kakaoId))
-        assertFalse(users.existsByNickname("미미"))
+        assertFalse(users.existsById(requireNotNull(leaver.id)))
     }
 }

@@ -3,6 +3,8 @@ package com.meowl.was2up.appointment.dto
 import com.fasterxml.jackson.annotation.JsonProperty
 import com.meowl.was2up.appointment.entity.AppointmentPhase
 import jakarta.validation.constraints.DecimalMax
+import jakarta.validation.constraints.Max
+import jakarta.validation.constraints.Min
 import jakarta.validation.constraints.DecimalMin
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.Size
@@ -21,6 +23,13 @@ data class UpdateAppointmentRequest(
     @field:Size(max = 100)
     val title: String? = null,
     val startsAt: Instant? = null,
+)
+
+/** 추천 결과 중 [rank]위 역을 약속 장소로 정한다. */
+data class ConfirmPlaceRequest(
+    @field:Min(1)
+    @field:Max(5)
+    val rank: Int,
 )
 
 /** 약속에 사용자를 초대한다(FR-A-07). 수락 단계 없이 바로 참여자가 된다. */
@@ -66,10 +75,26 @@ data class AppointmentDetailResponse(
     val startsAt: Instant,
     val status: AppointmentPhase,
     val hostId: Long,
+    /** 초대 링크에 쓰는 코드. */
+    val inviteCode: String,
     val keywords: List<String>,
     val participants: List<ParticipantResponse>,
+    /** 주선자가 정한 약속 장소(역). 정하기 전에는 null이다. */
+    val confirmedStation: ConfirmedStationResponse?,
     /** 순위 순. 추천 전에는 빈 목록이다(FR-A-03). */
     val recommendations: List<RecommendationResponse>,
+)
+
+data class JoinAppointmentRequest(
+    @field:jakarta.validation.constraints.NotBlank
+    @field:jakarta.validation.constraints.Size(max = 32)
+    val code: String,
+)
+
+data class ConfirmedStationResponse(
+    val stationName: String,
+    val lat: Double,
+    val lng: Double,
 )
 
 data class ParticipantResponse(
@@ -77,7 +102,10 @@ data class ParticipantResponse(
     val nickname: String?,
     @get:JsonProperty("isHost")
     val isHost: Boolean,
-    /** 약속별 출발지. 입력하지 않았으면 null이고, 앱이 사용자의 집 좌표를 대신 쓴다. */
+    /**
+     * 추천 계산에 쓸 출발지. 직접 입력했으면 그 값이고, 입력하지 않았으면 서버가 프로필의 집 좌표를 대신 채운다(`fromHome=true`).
+     * 집 좌표는 개인정보라 약 1km 격자로 뭉뚱그리고 주소 문자열은 주지 않는다. 집도 없으면 null이다.
+     */
     val start: StartPointResponse?,
     val keywords: List<String>,
 )
@@ -87,6 +115,8 @@ data class StartPointResponse(
     val address: String?,
     val lat: Double,
     val lng: Double,
+    /** true면 입력한 출발지가 아니라 서버가 집 근처 위치로 채운 값이다(label·address 없음). */
+    val fromHome: Boolean = false,
 )
 
 data class RecommendationResponse(
@@ -105,4 +135,11 @@ data class RecommendationResponse(
 data class RestaurantResponse(
     val name: String,
     val category: String,
+    /** 도로명·지번 주소. 모르면 빈 문자열(이전에 저장된 결과). */
+    val address: String = "",
+    /** 지도에 핀을 찍을 위치. 모르면 null이다. */
+    val lat: Double? = null,
+    val lng: Double? = null,
+    /** 카카오맵 장소 페이지(리뷰·평점은 여기서 본다). 모르면 빈 문자열. */
+    val placeUrl: String = "",
 )

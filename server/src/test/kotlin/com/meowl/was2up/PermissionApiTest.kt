@@ -117,7 +117,7 @@ class PermissionApiTest {
             listOf(
                 Endpoint(HttpMethod.GET, "/api/v1/appointments"),
                 Endpoint(HttpMethod.POST, "/api/v1/appointments", "{}"),
-                Endpoint(HttpMethod.GET, "/api/v1/users?nickname=a"),
+                Endpoint(HttpMethod.GET, "/api/v1/users?email=a@b.c"),
                 Endpoint(HttpMethod.GET, "/api/v1/users/me"),
                 Endpoint(HttpMethod.PUT, "/api/v1/users/me", "{}"),
                 Endpoint(HttpMethod.DELETE, "/api/v1/users/me"),
