@@ -1,5 +1,6 @@
 package com.meowl.was2up.appointment.ui
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -8,11 +9,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -33,8 +34,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -47,12 +51,17 @@ import com.meowl.was2up.R
 import com.meowl.was2up.appointment.domain.APPOINTMENT_TITLE_MAX_LENGTH
 import com.meowl.was2up.common.ui.ConfirmDialog
 import com.meowl.was2up.common.ui.DisplayZone
+import com.meowl.was2up.common.ui.OnForestNote
 import com.meowl.was2up.common.ui.StateContent
+import com.meowl.was2up.common.ui.StickerCard
 import com.meowl.was2up.common.ui.UiState
 import com.meowl.was2up.common.ui.Was2upTopBar
 import com.meowl.was2up.common.ui.anyLanguageKeyboard
+import com.meowl.was2up.common.ui.forest.ForestScreen
+import com.meowl.was2up.common.ui.forestOutlinedColors
 import com.meowl.was2up.common.ui.theme.Dimens
 import com.meowl.was2up.common.ui.theme.Was2upTheme
+import com.meowl.was2up.friend.LocalFriendSelection
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
@@ -101,7 +110,15 @@ data class AppointmentEditActions(
 @Composable
 fun AppointmentEditContent(state: AppointmentEditUiState, actions: AppointmentEditActions) {
     val titleRes = if (state.isEdit) R.string.appointment_edit_title else R.string.appointment_create_title
+    ForestScreen {
+        EditScaffold(titleRes, state, actions)
+    }
+}
+
+@Composable
+private fun EditScaffold(titleRes: Int, state: AppointmentEditUiState, actions: AppointmentEditActions) {
     Scaffold(
+        containerColor = Color.Transparent,
         topBar = { Was2upTopBar(title = stringResource(titleRes), onBack = actions.onBack) },
     ) { innerPadding ->
         StateContent(
@@ -117,10 +134,33 @@ fun AppointmentEditContent(state: AppointmentEditUiState, actions: AppointmentEd
                     .padding(Dimens.ScreenPadding),
                 verticalArrangement = Arrangement.spacedBy(Dimens.SpacingLg),
             ) {
-                TitleField(state.title, actions.onTitleChange)
-                DateTimeFields(state, actions)
+                if (!state.isEdit) FriendSpeech(stringResource(R.string.appointment_create_speech))
+                StickerCard(Modifier.fillMaxWidth()) {
+                    Column(
+                        modifier = Modifier.padding(Dimens.SpacingMd),
+                        verticalArrangement = Arrangement.spacedBy(Dimens.SpacingMd),
+                    ) {
+                        TitleField(state.title, actions.onTitleChange)
+                        DateTimeFields(state, actions)
+                    }
+                }
                 SubmitButtons(state, actions)
             }
+        }
+    }
+}
+
+/** 고른 친구가 말을 거는 말풍선. */
+@Composable
+private fun FriendSpeech(text: String) {
+    Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(Dimens.SpacingSm)) {
+        Image(
+            painter = painterResource(LocalFriendSelection.current.friend.imageRes),
+            contentDescription = null,
+            modifier = Modifier.size(Dimens.LogoSize),
+        )
+        StickerCard(Modifier.weight(1f)) {
+            Text(text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(Dimens.SpacingMd))
         }
     }
 }
@@ -202,9 +242,8 @@ private fun SubmitButtons(state: AppointmentEditUiState, actions: AppointmentEdi
 
     Column(verticalArrangement = Arrangement.spacedBy(Dimens.SpacingSm)) {
         state.errorRes?.let {
-            Text(
+            OnForestNote(
                 text = stringResource(it),
-                style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.error,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
             )
@@ -221,7 +260,7 @@ private fun SubmitButtons(state: AppointmentEditUiState, actions: AppointmentEdi
             OutlinedButton(
                 onClick = { showCancelConfirm = true },
                 enabled = !state.isSubmitting,
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                colors = forestOutlinedColors(MaterialTheme.colorScheme.error),
                 modifier = buttonModifier,
             ) {
                 Text(stringResource(R.string.appointment_cancel_action))

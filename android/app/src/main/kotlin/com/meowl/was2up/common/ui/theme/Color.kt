@@ -122,3 +122,36 @@ internal val DarkColors = darkColorScheme(
 // 카카오 로그인 버튼 색. 카카오 디자인 가이드가 정한 값이라 앱 테마와 관계없이 고정한다(다크 모드 포함).
 val KakaoContainer = Color(0xFFFEE500)
 val KakaoContent = Color(0xD9000000)
+
+// 숲 배경(SkyTime) 위에 바로 그리는 색. 하늘 그림에 맞춘 값이라 앱 테마와 관계없이 고정한다.
+val ForestTitle = LeafDeep
+val ForestNightTitle = Color(0xFFFFF6D8)
+val ForestDayGradient = listOf(Color(0xFFBCE4FA), Color(0xFFE2F3F5), Paper, Paper)
+val ForestSunsetGradient = listOf(Color(0xFFF8B58A), Color(0xFFFDDDBE), Color(0xFFFBF3E0), Color(0xFFFBF3E0))
+val ForestNightGradient = listOf(Color(0xFF18224E), Color(0xFF2B3A70), Color(0xFF4A5B90), Color(0xFF4A5B90))
+
+// 친구 고르는 창의 파스텔 바탕과 글자색. 바탕이 항상 밝아서 다크 모드에서도 글자색을 고정한다.
+val FriendCardPeach = PersimmonSoft
+val FriendCardSky = ClearSky
+val FriendCardSprout = Sprout
+val FriendCardBerry = BerrySoft
+val FriendCardSand = PaperDeep
+val FriendCardInk = Wood
+
+// 메인 화면 장면(home_scene_*) 맨 윗줄의 하늘색. 긴 화면에서 그림 위쪽 빈 곳을 잇는다.
+val HomeSkyTopDay = Color(0xFFDCEFF6)
+val HomeSkyTopSunset = Color(0xFFF3BD9F)
+val HomeSkyTopNight = Color(0xFF25356F)
+
+// 장면 위에 코드로 그리는 풀·꽃·나뭇잎·반딧불.
+val GrassDark = Color(0xFF4C7A18)
+val GrassMid = Color(0xFF77A422)
+val GrassLight = Color(0xFFA8C93A)
+val PetalWhite = Color(0xFFFFF6E2)
+val PetalPink = Color(0xFFFF8DA6)
+val PetalYellow = Color(0xFFFFD23A)
+val FlowerCenter = Color(0xFFF2A614)
+val FireflyGlow = Color(0xFFFFF3A0)
+
+// 밤에 캐릭터를 장면에 맞춰 살짝 어둡게 곱하는 색.
+val MascotNightTint = Color(0xFFD7D9EC)

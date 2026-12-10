@@ -3,14 +3,18 @@ package com.meowl.was2up.appointment.ui
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
@@ -30,6 +34,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.meowl.was2up.R
@@ -38,13 +43,19 @@ import com.meowl.was2up.appointment.domain.AppointmentPhase
 import com.meowl.was2up.appointment.domain.Participant
 import com.meowl.was2up.appointment.domain.canRequestRecommendation
 import com.meowl.was2up.common.ui.ConfirmDialog
+import com.meowl.was2up.common.ui.OnForestNote
 import com.meowl.was2up.common.ui.OnReturnEffect
 import com.meowl.was2up.common.ui.StateContent
 import com.meowl.was2up.common.ui.StickerCard
 import com.meowl.was2up.common.ui.UiState
 import com.meowl.was2up.common.ui.Was2upTopBar
+import com.meowl.was2up.common.ui.forest.ForestScreen
+import com.meowl.was2up.common.ui.forestOutlinedColors
 import com.meowl.was2up.common.ui.rememberDateTimeText
 import com.meowl.was2up.common.ui.theme.Dimens
+import com.meowl.was2up.friend.Friend
+import com.meowl.was2up.friend.FriendAvatar
+import com.meowl.was2up.friend.LocalFriendSelection
 
 /** 상세 화면에서 다른 화면으로 가는 동작. 모두 약속 ID를 받는다. */
 data class AppointmentDetailActions(
@@ -87,7 +98,22 @@ fun AppointmentDetailContent(
     onLeave: () -> Unit,
     actions: AppointmentDetailActions,
 ) {
+    ForestScreen {
+        DetailScaffold(state, actionState, onRetry, onDelete, onLeave, actions)
+    }
+}
+
+@Composable
+private fun DetailScaffold(
+    state: UiState<AppointmentDetail>,
+    actionState: DetailActionState,
+    onRetry: () -> Unit,
+    onDelete: () -> Unit,
+    onLeave: () -> Unit,
+    actions: AppointmentDetailActions,
+) {
     Scaffold(
+        containerColor = Color.Transparent,
         topBar = {
             Was2upTopBar(title = stringResource(R.string.appointment_detail_title), onBack = actions.onBack)
         },
@@ -190,9 +216,14 @@ private fun ParticipantSection(participants: List<Participant>) {
         )
         participants.forEachIndexed { index, participant ->
             if (index > 0) HorizontalDivider(Modifier.padding(horizontal = Dimens.SpacingMd))
+            val selection = LocalFriendSelection.current
             ListItem(
                 // 카드 바탕색이 그대로 보이게 한다.
                 colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                leadingContent = {
+                    val friend = if (participant.isMe) selection.friend else Friend.forUser(participant.userId)
+                    FriendAvatar(friend, size = Dimens.AvatarSize)
+                },
                 supportingContent = { Text(startText(participant)) },
                 trailingContent = if (participant.isHost) {
                     { Text(stringResource(R.string.appointment_host_label)) }
@@ -237,23 +268,31 @@ private fun DetailActions(detail: AppointmentDetail, actions: AppointmentDetailA
                 Text(stringResource(R.string.appointment_action_recommend))
             }
             if (!detail.canRequestRecommendation) {
-                Text(
+                OnForestNote(
                     text = stringResource(R.string.appointment_needs_participants_hint),
-                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
         if (isUpcoming) {
-            OutlinedButton(onClick = { actions.onDepartureClick(id) }, modifier = buttonModifier) {
-                Text(stringResource(R.string.departure_title))
-            }
-            if (detail.isHost) {
-                OutlinedButton(onClick = { actions.onInviteClick(id) }, modifier = buttonModifier) {
-                    Text(stringResource(R.string.invite_title))
+            val buttons = buildList {
+                add(R.string.departure_title to { actions.onDepartureClick(id) })
+                if (detail.isHost) {
+                    add(R.string.invite_title to { actions.onInviteClick(id) })
+                    add(R.string.appointment_edit_title to { actions.onEditClick(id) })
                 }
-                OutlinedButton(onClick = { actions.onEditClick(id) }, modifier = buttonModifier) {
-                    Text(stringResource(R.string.appointment_edit_title))
+            }
+            // 글자가 두 줄이 돼도 버튼 높이가 같게 한다.
+            Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Dimens.SpacingSm)) {
+                buttons.forEach { (labelRes, onClick) ->
+                    OutlinedButton(
+                        onClick = onClick,
+                        colors = forestOutlinedColors(),
+                        contentPadding = PaddingValues(Dimens.SpacingSm),
+                        modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = Dimens.MinTouchTarget),
+                    ) {
+                        Text(stringResource(labelRes), textAlign = TextAlign.Center)
+                    }
                 }
             }
         }
@@ -275,9 +314,8 @@ private fun DangerActionSection(
     var showConfirm by rememberSaveable { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(Dimens.SpacingSm)) {
         actionState.errorRes?.let {
-            Text(
+            OnForestNote(
                 text = stringResource(it),
-                style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.error,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
             )
@@ -285,7 +323,7 @@ private fun DangerActionSection(
         OutlinedButton(
             onClick = { showConfirm = true },
             enabled = !actionState.isWorking,
-            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+            colors = forestOutlinedColors(MaterialTheme.colorScheme.error),
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = Dimens.MinTouchTarget),

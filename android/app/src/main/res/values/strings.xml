@@ -189,7 +189,7 @@
     <string name="main_countdown_started">시작했어요</string>
     <string name="main_create">약속 만들기</string>
     <string name="main_see_all">내 약속 보러가기</string>
-    <string name="main_mascot_description">뒤뚱뒤뚱 걷는 부엉이 마스코트</string>
+    <string name="main_mascot_description">뒤뚱뒤뚱 흔들리는 %1$s. 누르면 다음 친구로 바뀌어요</string>
     <string name="recommendation_start">%1$s</string>
     <string name="common_home">홈</string>
     <string name="recommendation_meet_here">여기서 만나기</string>
@@ -198,4 +198,20 @@
     <string name="recommendation_pin_meeting">%1$s (약속 식당)</string>
     <string name="appointment_confirmed_restaurant">약속 식당: %1$s</string>
     <string name="recommendation_place_unknown">이 가게의 이름을 찾지 못했어요. 카카오맵에서 확인해 보세요.</string>
+
+    <!-- 마을 친구와 숲 화면 -->
+    <string name="friend_cat">말랑냥</string>
+    <string name="friend_owl">꿈뻑</string>
+    <string name="friend_squirrel">도토</string>
+    <string name="friend_dog">헤헤</string>
+    <string name="friend_frog">개골</string>
+    <string name="friend_bear">느긋</string>
+    <string name="friend_duck">넙죽</string>
+    <string name="friend_pig">꿀떡</string>
+    <string name="friend_mushroom">송이</string>
+    <string name="friend_picker_open">캐릭터 고르기</string>
+    <string name="friend_picker_title">같이 지낼 친구 고르기</string>
+    <string name="friend_picker_close">닫기</string>
+    <string name="appointment_create_speech">어떤 약속인가요? 이름과 시간만 정하면 친구를 초대할 수 있어요.</string>
+    <string name="main_countdown_remaining">%1$d일 %2$02d:%3$02d:%4$02d</string>
 </resources>
