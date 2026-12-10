@@ -5,6 +5,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import com.meowl.was2up.appointment.data.AppointmentDetail
+import com.meowl.was2up.appointment.data.ConfirmedRestaurant
+import com.meowl.was2up.appointment.domain.MeetingPlace
 import com.meowl.was2up.appointment.data.SavedRecommendation
 import com.meowl.was2up.common.network.AppError
 import com.meowl.was2up.common.network.toAppError
@@ -14,6 +16,7 @@ import com.meowl.was2up.recommendation.domain.RunRecommendationResult
 import com.meowl.was2up.recommendation.domain.RunRecommendationUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -35,6 +38,12 @@ sealed interface RecommendationUiState {
         val isConfirming: Boolean = false,
         /** 장소를 정하거나 해제하다 실패했을 때 화면 아래에 알린다. */
         val placeError: AppError? = null,
+        /** 주선자가 지도에서 고른 약속 식당. 고르기 전에는 null이다. */
+        val confirmedRestaurant: MeetingPlace? = null,
+        /** 지금 지도 위 카드에 보이는 가게(음식점 목록·핀·지도의 아무 가게). 닫으면 null이다. */
+        val pickedPlace: MeetingPlace? = null,
+        /** 지도에서 누른 가게의 분류·주소를 찾는 중. 이름과 위치는 이미 카드에 보인다. */
+        val isLookingUp: Boolean = false,
         /** 참여자 출발지(지도에 찍는다). 집 주소는 담지 않는다. */
         val starts: List<ParticipantStart> = emptyList(),
     ) : RecommendationUiState
@@ -118,6 +127,7 @@ class RecommendationViewModel internal constructor(
             foodInfoAvailable = foodInfoAvailable,
             isHost = isHost(detail),
             confirmedStation = detail.confirmedStation?.stationName,
+            confirmedRestaurant = detail.confirmedRestaurant?.toPlace(),
             starts = detail.participants.mapNotNull { member ->
                 member.start?.let { RecommendationUiState.ParticipantStart(member.nickname, it.lat, it.lng, approximate = it.fromHome) }
             },
@@ -138,6 +148,56 @@ class RecommendationViewModel internal constructor(
     /** 정한 약속 장소를 해제한다. */
     fun clearPlace() = changePlace { gateway.clearPlace(appointmentId) }
 
+    /** 주선자가 [place]를 약속 식당으로 정한다. 추천 결과에 없는 가게도 된다. */
+    fun confirmRestaurant(place: MeetingPlace) = changePlace { gateway.confirmRestaurant(appointmentId, place) }
+
+    /** 정한 약속 식당을 해제한다. */
+    fun clearRestaurant() = changePlace { gateway.clearRestaurant(appointmentId) }
+
+    /** 음식점 목록이나 핀에서 고른 가게를 카드에 보인다. */
+    fun pickPlace(place: MeetingPlace) {
+        lookupJob?.cancel()
+        update { it.copy(pickedPlace = place, isLookingUp = false) }
+    }
+
+    /**
+     * 지도에서 아무 가게나 눌렀다. 지도가 준 장소 ID와 이름으로 카드를 바로 띄우고, 분류·주소는 찾는 대로 채운다.
+     * 못 찾거나 오류가 나도 이름이 있으니 카드와 "여기서 만나기"는 그대로 쓸 수 있다.
+     */
+    fun pickPoi(poiId: String, name: String, lat: Double, lng: Double) {
+        lookupJob?.cancel()
+        val provisional = MeetingPlace(name, "", "", lat, lng, "$KAKAO_PLACE_URL$poiId")
+        update { it.copy(pickedPlace = provisional, isLookingUp = true) }
+        lookupJob = viewModelScope.launch {
+            val found = try {
+                gateway.lookupPlace(poiId, lat, lng)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                null
+            }
+            // 찾는 사이 다른 가게를 눌렀으면 버린다.
+            update { state ->
+                if (state.pickedPlace != provisional) state
+                else state.copy(
+                    pickedPlace = found?.copy(name = name, placeUrl = found.placeUrl.ifBlank { provisional.placeUrl }) ?: provisional,
+                    isLookingUp = false,
+                )
+            }
+        }
+    }
+
+    fun dismissPlace() {
+        lookupJob?.cancel()
+        update { it.copy(pickedPlace = null, isLookingUp = false) }
+    }
+
+    private var lookupJob: Job? = null
+
+    private fun update(change: (RecommendationUiState.Result) -> RecommendationUiState.Result) {
+        (_uiState.value as? RecommendationUiState.Result)?.let { _uiState.value = change(it) }
+    }
+
     fun dismissPlaceError() {
         (_uiState.value as? RecommendationUiState.Result)?.let { _uiState.value = it.copy(placeError = null) }
     }
@@ -148,7 +208,12 @@ class RecommendationViewModel internal constructor(
         _uiState.value = current.copy(isConfirming = true, placeError = null)
         viewModelScope.launch {
             val next = try {
-                current.copy(confirmedStation = request().confirmedStation?.stationName, isConfirming = false)
+                val detail = request()
+                current.copy(
+                    confirmedStation = detail.confirmedStation?.stationName,
+                    confirmedRestaurant = detail.confirmedRestaurant?.toPlace(),
+                    isConfirming = false,
+                )
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -171,3 +236,7 @@ class RecommendationViewModel internal constructor(
         }
     }
 }
+
+private const val KAKAO_PLACE_URL = "https://place.map.kakao.com/"
+
+private fun ConfirmedRestaurant.toPlace() = MeetingPlace(name, category, address, lat, lng, placeUrl)

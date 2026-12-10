@@ -183,11 +183,16 @@ Create one and invite your friends.</string>
     <string name="main_upcoming_empty">No upcoming meetups yet. Create a new one!</string>
     <string name="main_countdown_dday">D-Day</string>
     <string name="main_countdown_days">D-%1$d</string>
-    <string name="main_countdown_time">%1$02d:%2$02d:%3$02d</string>
     <string name="main_countdown_started">Started</string>
     <string name="main_create">Create a meetup</string>
     <string name="main_see_all">See my meetups</string>
     <string name="main_mascot_description">Waddling owl mascot</string>
     <string name="recommendation_start">%1$s</string>
     <string name="common_home">Home</string>
+    <string name="recommendation_meet_here">Meet here</string>
+    <string name="recommendation_unmeet_here">Unset</string>
+    <string name="recommendation_place_looking_up">Looking up details…</string>
+    <string name="recommendation_pin_meeting">%1$s (meeting spot)</string>
+    <string name="appointment_confirmed_restaurant">Restaurant: %1$s</string>
+    <string name="recommendation_place_unknown">Couldn\'t find this place\'s name. Check it on Kakao Map.</string>
 </resources>

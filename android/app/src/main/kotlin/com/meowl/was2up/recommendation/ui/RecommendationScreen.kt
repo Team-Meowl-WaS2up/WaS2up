@@ -22,7 +22,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
+import android.net.Uri
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.material3.Button
+import kotlin.math.abs
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -63,6 +66,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.meowl.was2up.R
 import com.meowl.was2up.appointment.data.SavedRecommendation
 import com.meowl.was2up.appointment.data.SavedRestaurant
+import com.meowl.was2up.appointment.domain.MeetingPlace
 import com.meowl.was2up.common.ui.EmptyContent
 import com.meowl.was2up.common.ui.ErrorContent
 import com.meowl.was2up.common.ui.LoadingContent
@@ -94,8 +98,24 @@ fun RecommendationScreen(
         onConfirm = viewModel::confirmPlace,
         onClearPlace = viewModel::clearPlace,
         onDismissPlaceError = viewModel::dismissPlaceError,
+        placeActions = PlaceActions(
+            onPickPlace = viewModel::pickPlace,
+            onPickPoi = viewModel::pickPoi,
+            onDismiss = viewModel::dismissPlace,
+            onConfirmRestaurant = viewModel::confirmRestaurant,
+            onClearRestaurant = viewModel::clearRestaurant,
+        ),
     )
 }
+
+/** 지도 위 가게 카드에서 일어나는 일들. ViewModel의 함수를 그대로 넘긴다. */
+data class PlaceActions(
+    val onPickPlace: (MeetingPlace) -> Unit = {},
+    val onPickPoi: (poiId: String, name: String, lat: Double, lng: Double) -> Unit = { _, _, _, _ -> },
+    val onDismiss: () -> Unit = {},
+    val onConfirmRestaurant: (MeetingPlace) -> Unit = {},
+    val onClearRestaurant: () -> Unit = {},
+)
 
 @Composable
 fun RecommendationContent(
@@ -106,6 +126,7 @@ fun RecommendationContent(
     onConfirm: (Int) -> Unit = {},
     onClearPlace: () -> Unit = {},
     onDismissPlaceError: () -> Unit = {},
+    placeActions: PlaceActions = PlaceActions(),
 ) {
     val snackbar = remember { SnackbarHostState() }
     val placeError = (state as? RecommendationUiState.Result)?.placeError
@@ -130,7 +151,7 @@ fun RecommendationContent(
                 modifier = modifier,
                 action = { RerunButton(onRerun) },
             )
-            is RecommendationUiState.Result -> ResultContent(state, onRerun, onConfirm, onClearPlace, modifier)
+            is RecommendationUiState.Result -> ResultContent(state, onRerun, onConfirm, onClearPlace, placeActions, modifier)
         }
     }
 }
@@ -151,6 +172,7 @@ private fun ResultContent(
     onRerun: () -> Unit,
     onConfirm: (Int) -> Unit,
     onClearPlace: () -> Unit,
+    placeActions: PlaceActions,
     modifier: Modifier,
 ) {
     val stations = state.stations
@@ -172,7 +194,9 @@ private fun ResultContent(
             lng = it.lng,
         )
     }
-    val selectedRestaurantInfo = selectedStation?.restaurants?.getOrNull(selectedRestaurant ?: -1)
+    val meetingLabel = state.confirmedRestaurant?.let { stringResource(R.string.recommendation_pin_meeting, it.name) }
+    val meetingPin = state.confirmedRestaurant?.let { MeetingPin(meetingLabel.orEmpty(), it.lat, it.lng) }
+    val pickedPlace = state.pickedPlace
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
     val pins = stations.map {
@@ -183,6 +207,7 @@ private fun ResultContent(
             },
             lat = it.stationLat,
             lng = it.stationLng,
+            confirmed = it.stationName == state.confirmedStation,
         )
     }
 
@@ -202,19 +227,37 @@ private fun ResultContent(
                     onPinClick = { rank ->
                         selectedRank = rank
                         selectedRestaurant = null
+                        placeActions.onDismiss()
                         val index = stations.indexOfFirst { it.rank == rank }
                         if (index >= 0) scope.launch { listState.animateScrollToItem(index + 1) }
                     },
                     restaurants = restaurantPins,
                     selectedRestaurant = selectedRestaurant,
-                    onRestaurantClick = { selectedRestaurant = it },
+                    onRestaurantClick = { index ->
+                        selectedRestaurant = index
+                        selectedStation?.restaurants?.getOrNull(index)?.toPlace()?.let(placeActions.onPickPlace)
+                    },
                     starts = startPins,
+                    meeting = meetingPin,
+                    onPoiClick = { poiId, name, lat, lng ->
+                        selectedRestaurant = null
+                        placeActions.onPickPoi(poiId, name, lat, lng)
+                    },
                     modifier = Modifier.fillMaxSize(),
                 )
-                selectedRestaurantInfo?.let {
-                    RestaurantInfoCard(
-                        restaurant = it,
-                        onClose = { selectedRestaurant = null },
+                pickedPlace?.let { place ->
+                    PlaceCard(
+                        place = place,
+                        isLookingUp = state.isLookingUp,
+                        canDecide = state.isHost,
+                        isConfirmed = place.sameSpot(state.confirmedRestaurant),
+                        isBusy = state.isConfirming,
+                        onClose = {
+                            selectedRestaurant = null
+                            placeActions.onDismiss()
+                        },
+                        onConfirm = { placeActions.onConfirmRestaurant(place) },
+                        onClear = placeActions.onClearRestaurant,
                         modifier = Modifier
                             .align(Alignment.TopCenter)
                             .padding(Dimens.SpacingSm),
@@ -235,9 +278,18 @@ private fun ResultContent(
                     onSelect = {
                         selectedRank = it
                         selectedRestaurant = null
+                        placeActions.onDismiss()
                     },
                     selectedRestaurant = selectedRestaurant,
-                    onSelectRestaurant = { selectedRestaurant = if (selectedRestaurant == it) null else it },
+                    onSelectRestaurant = { index ->
+                        if (selectedRestaurant == index) {
+                            selectedRestaurant = null
+                            placeActions.onDismiss()
+                        } else {
+                            selectedRestaurant = index
+                            selectedStation?.restaurants?.getOrNull(index)?.toPlace()?.let(placeActions.onPickPlace)
+                        }
+                    },
                     onConfirm = onConfirm,
                     onClearPlace = onClearPlace,
                     onRerun = onRerun,
@@ -461,16 +513,48 @@ private fun RestaurantList(restaurants: List<SavedRestaurant>, selectedIndex: In
     }
 }
 
-/** 지도에서 고른 음식점의 이름·분류·주소와 카카오맵 링크. 리뷰와 평점은 카카오맵에서 본다. 지도를 덜 가리게 작게 둔다. */
+private fun SavedRestaurant.toPlace(): MeetingPlace? {
+    val la = lat ?: return null
+    val ln = lng ?: return null
+    return MeetingPlace(name, category, address, la, ln, placeUrl)
+}
+
+/** 같은 가게인지. 이름과 위치(약 1m)로 본다. 지도에서 누른 위치는 가게 좌표와 조금 달라서 이름이 같고 가까우면 같은 가게로 본다. */
+private fun MeetingPlace.sameSpot(other: MeetingPlace?): Boolean =
+    other != null && name == other.name && abs(lat - other.lat) < SAME_SPOT_DEGREES && abs(lng - other.lng) < SAME_SPOT_DEGREES
+
+private const val SAME_SPOT_DEGREES = 0.001
+
+/**
+ * 지도에서 고른 가게의 이름·분류·주소와 카카오맵 링크. 리뷰와 평점은 카카오맵에서 본다. 지도를 덜 가리게 작게 둔다.
+ * 주선자에게는 오른쪽 아래에 "여기서 만나기"(이미 정한 가게면 "약속 식당 해제")가 보인다.
+ */
 @Composable
-private fun RestaurantInfoCard(restaurant: SavedRestaurant, onClose: () -> Unit, modifier: Modifier = Modifier) {
+private fun PlaceCard(
+    place: MeetingPlace,
+    isLookingUp: Boolean,
+    canDecide: Boolean,
+    isConfirmed: Boolean,
+    isBusy: Boolean,
+    onClose: () -> Unit,
+    onConfirm: () -> Unit,
+    onClear: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val uriHandler = LocalUriHandler.current
-    val category = restaurant.category.substringAfterLast(CATEGORY_SEPARATOR).trim()
-    val detail = listOf(category, restaurant.address.trim()).filter { it.isNotEmpty() }.joinToString(stringResource(R.string.common_separator))
+    val category = place.category.substringAfterLast(CATEGORY_SEPARATOR).trim()
+    val detail = listOf(category, place.address.trim()).filter { it.isNotEmpty() }.joinToString(stringResource(R.string.common_separator))
+    // 링크를 못 찾은 가게도 이름과 위치로 카카오맵을 열 수 있다.
+    val link = place.placeUrl.ifBlank { "https://map.kakao.com/link/map/${Uri.encode(place.name)},${place.lat},${place.lng}" }
     StickerCard(modifier.fillMaxWidth()) {
-        Column(Modifier.padding(start = Dimens.SpacingMd, top = Dimens.SpacingXs, end = Dimens.SpacingXs, bottom = Dimens.SpacingXs)) {
+        Column(Modifier.padding(start = Dimens.SpacingMd, top = Dimens.SpacingXs, end = Dimens.SpacingSm, bottom = Dimens.SpacingSm)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(restaurant.name, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                val title = when {
+                    place.name.isNotBlank() -> place.name
+                    isLookingUp -> stringResource(R.string.recommendation_place_looking_up)
+                    else -> stringResource(R.string.recommendation_place_unknown)
+                }
+                Text(title, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
                 IconButton(onClick = onClose, modifier = Modifier.size(Dimens.MinTouchTarget)) {
                     Icon(painterResource(R.drawable.ic_close), contentDescription = stringResource(R.string.common_close))
                 }
@@ -478,12 +562,33 @@ private fun RestaurantInfoCard(restaurant: SavedRestaurant, onClose: () -> Unit,
             if (detail.isNotEmpty()) {
                 Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            if (restaurant.placeUrl.isNotBlank()) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 TextButton(
-                    onClick = { runCatching { uriHandler.openUri(restaurant.placeUrl) } },
+                    onClick = { runCatching { uriHandler.openUri(link) } },
                     modifier = Modifier.heightIn(min = Dimens.MinTouchTarget),
                 ) {
                     Text(stringResource(R.string.recommendation_open_in_kakao_map))
+                }
+                Spacer(Modifier.weight(1f))
+                // 이름을 못 찾은 가게는 약속 식당으로 정할 수 없다(어디인지 약속 상세에 보일 수 없어서).
+                if (canDecide && place.name.isNotBlank()) {
+                    if (isConfirmed) {
+                        OutlinedButton(onClick = onClear, enabled = !isBusy, modifier = Modifier.heightIn(min = Dimens.MinTouchTarget)) {
+                            Text(stringResource(R.string.recommendation_unmeet_here), maxLines = 1, softWrap = false)
+                        }
+                    } else {
+                        Button(
+                            onClick = onConfirm,
+                            enabled = !isBusy,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.tertiary,
+                                contentColor = MaterialTheme.colorScheme.onTertiary,
+                            ),
+                            modifier = Modifier.heightIn(min = Dimens.MinTouchTarget),
+                        ) {
+                            Text(stringResource(R.string.recommendation_meet_here), maxLines = 1, softWrap = false)
+                        }
+                    }
                 }
             }
         }

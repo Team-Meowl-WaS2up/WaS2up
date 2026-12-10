@@ -2,7 +2,9 @@ package com.meowl.was2up.recommendation.ui
 
 import com.meowl.was2up.appointment.data.AppointmentDetail
 import com.meowl.was2up.appointment.data.AppointmentPhase
+import com.meowl.was2up.appointment.data.ConfirmedRestaurant
 import com.meowl.was2up.appointment.data.ConfirmedStation
+import com.meowl.was2up.appointment.domain.MeetingPlace
 import com.meowl.was2up.appointment.data.Participant
 import com.meowl.was2up.appointment.data.SaveRecommendationsRequest
 import com.meowl.was2up.appointment.data.SavedRecommendation
@@ -80,6 +82,30 @@ class RecommendationViewModelTest {
         override suspend fun clearPlace(id: Long): AppointmentDetail {
             current = current.copy(confirmedStation = null)
             return current
+        }
+
+        var restaurantError: Throwable? = null
+        var lookupResult: MeetingPlace? = null
+        var lookupError: Throwable? = null
+        val lookups = mutableListOf<String>()
+
+        override suspend fun confirmRestaurant(id: Long, place: MeetingPlace): AppointmentDetail {
+            restaurantError?.let { throw it }
+            current = current.copy(
+                confirmedRestaurant = ConfirmedRestaurant(place.name, place.category, place.address, place.lat, place.lng, place.placeUrl),
+            )
+            return current
+        }
+
+        override suspend fun clearRestaurant(id: Long): AppointmentDetail {
+            current = current.copy(confirmedRestaurant = null)
+            return current
+        }
+
+        override suspend fun lookupPlace(poiId: String, lat: Double, lng: Double): MeetingPlace? {
+            lookups += poiId
+            lookupError?.let { throw it }
+            return lookupResult
         }
     }
 
@@ -168,6 +194,91 @@ class RecommendationViewModelTest {
 
         viewModel.dismissPlaceError()
         assertEquals(null, (viewModel.uiState.value as RecommendationUiState.Result).placeError)
+    }
+
+    private fun result(viewModel: RecommendationViewModel) = viewModel.uiState.value as RecommendationUiState.Result
+
+    @Test
+    fun `지도에서 아무 가게나 누르면 찾은 이름과 정보가 채워진다`() {
+        val gateway = Gateway(appointment(recs = listOf(saved(1, "첫째역")))).apply {
+            lookupResult = MeetingPlace("스시집", "음식점 > 일식", "서울 은평구 수색로 256", 37.58, 126.89, "http://place.map.kakao.com/9")
+        }
+        val viewModel = vm(gateway)
+
+        viewModel.pickPoi("9", "스시집", 37.5801, 126.8901)
+
+        val place = result(viewModel).pickedPlace
+        assertEquals(listOf("9"), gateway.lookups)
+        assertEquals("스시집", place?.name)
+        assertEquals("http://place.map.kakao.com/9", place?.placeUrl)
+        assertEquals(false, result(viewModel).isLookingUp)
+    }
+
+    @Test
+    fun `가게를 못 찾아도 지도가 준 이름으로 카드가 남고 링크는 ID로 만든다`() {
+        val viewModel = vm(Gateway(appointment(recs = listOf(saved(1, "첫째역")))))
+
+        viewModel.pickPoi("26970621", "스타벅스", 37.5, 127.0)
+
+        assertEquals("스타벅스", result(viewModel).pickedPlace?.name)
+        assertEquals("https://place.map.kakao.com/26970621", result(viewModel).pickedPlace?.placeUrl)
+        assertEquals(false, result(viewModel).isLookingUp)
+    }
+
+    @Test
+    fun `찾기가 오류여도 카드는 남는다`() {
+        val gateway = Gateway(appointment(recs = listOf(saved(1, "첫째역")))).apply { lookupError = IOException("offline") }
+        val viewModel = vm(gateway)
+
+        viewModel.pickPoi("1", "동네식당", 37.5, 127.0)
+
+        assertEquals("동네식당", result(viewModel).pickedPlace?.name)
+        assertEquals(false, result(viewModel).isLookingUp)
+    }
+
+    @Test
+    fun `추천에 없는 가게도 약속 식당으로 정하고 해제할 수 있다`() {
+        val gateway = Gateway(appointment(recs = listOf(saved(1, "첫째역"))))
+        val viewModel = vm(gateway)
+
+        viewModel.confirmRestaurant(MeetingPlace("국밥집", "한식", "서울", 37.5, 127.0, ""))
+        assertEquals("국밥집", result(viewModel).confirmedRestaurant?.name)
+
+        viewModel.clearRestaurant()
+        assertEquals(null, result(viewModel).confirmedRestaurant)
+    }
+
+    @Test
+    fun `주선자가 아니면 약속 식당을 정할 수 없다`() {
+        val gateway = Gateway(appointment(recs = listOf(saved(1, "첫째역"))).copy(hostId = 99))
+        val viewModel = vm(gateway)
+
+        viewModel.confirmRestaurant(MeetingPlace("국밥집", "", "", 37.5, 127.0, ""))
+
+        assertEquals(null, result(viewModel).confirmedRestaurant)
+    }
+
+    @Test
+    fun `약속 식당 정하기가 실패하면 오류를 알리고 이전 상태를 둔다`() {
+        val gateway = Gateway(appointment(recs = listOf(saved(1, "첫째역")))).apply { restaurantError = IOException("offline") }
+        val viewModel = vm(gateway)
+
+        viewModel.confirmRestaurant(MeetingPlace("국밥집", "", "", 37.5, 127.0, ""))
+
+        assertEquals(null, result(viewModel).confirmedRestaurant)
+        assertEquals(AppError.Kind.NETWORK, result(viewModel).placeError?.kind)
+    }
+
+    @Test
+    fun `이미 정한 약속 식당은 결과에 그대로 보이고 카드를 닫으면 사라진다`() {
+        val detail = appointment(recs = listOf(saved(1, "첫째역"))).copy(confirmedRestaurant = ConfirmedRestaurant("스시집", lat = 37.5, lng = 127.0))
+        val viewModel = vm(Gateway(detail))
+        assertEquals("스시집", result(viewModel).confirmedRestaurant?.name)
+
+        viewModel.pickPlace(MeetingPlace("국밥집", "", "", 37.5, 127.0, ""))
+        assertEquals("국밥집", result(viewModel).pickedPlace?.name)
+        viewModel.dismissPlace()
+        assertEquals(null, result(viewModel).pickedPlace)
     }
 
     @Test

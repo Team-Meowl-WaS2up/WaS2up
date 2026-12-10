@@ -161,6 +161,21 @@ private fun DetailHeader(detail: AppointmentDetail) {
                 )
             }
         }
+        detail.confirmedRestaurant?.let { place ->
+            Text(
+                text = stringResource(R.string.appointment_confirmed_restaurant, place.name),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.tertiary,
+            )
+            val sub = listOf(place.category.substringAfterLast(">").trim(), place.address.trim()).filter { it.isNotEmpty() }
+            if (sub.isNotEmpty()) {
+                Text(
+                    text = sub.joinToString(stringResource(R.string.common_separator)),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
         if (detail.keywords.isNotEmpty()) KeywordRow(detail.keywords)
     }
 }

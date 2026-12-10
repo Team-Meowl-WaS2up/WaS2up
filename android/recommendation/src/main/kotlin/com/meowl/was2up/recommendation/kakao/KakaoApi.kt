@@ -42,6 +42,7 @@ internal data class KakaoMeta(@SerialName("total_count") val totalCount: Int = 0
 
 @Serializable
 internal data class KakaoPlaceDoc(
+    val id: String = "",
     @SerialName("place_name") val placeName: String = "",
     @SerialName("category_name") val categoryName: String = "",
     @SerialName("address_name") val addressName: String = "",

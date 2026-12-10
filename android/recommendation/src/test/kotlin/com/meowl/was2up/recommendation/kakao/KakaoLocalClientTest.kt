@@ -74,6 +74,36 @@ class KakaoLocalClientTest {
     }
 
     @Test
+    fun 지도에서_누른_가게는_ID가_같은_가게를_위치_근처_검색에서_찾는다() {
+        val body = """{"meta":{"total_count":2},"documents":[
+            {"id":"111","place_name":"옆집","category_name":"음식점 > 한식","address_name":"서울 1","x":"126.8957","y":"37.5809"},
+            {"id":"222","place_name":"스시집","category_name":"음식점 > 일식 > 초밥","address_name":"서울 2","road_address_name":"서울 은평구 수색로 256","place_url":"http://place.map.kakao.com/222","x":"126.8956","y":"37.5808"}]}"""
+        val t = FakeTransport { HttpResponse(200, body) }
+
+        val r = runBlocking { client(t).findPlace("222", LatLng(37.5808, 126.8956)) }
+
+        val p = params(t.urls.single())
+        assertEquals("FD6", p["category_group_code"])
+        assertEquals("distance", p["sort"])
+        assertEquals("스시집", r?.name)
+        assertEquals("서울 은평구 수색로 256", r?.address)
+        assertEquals("http://place.map.kakao.com/222", r?.placeUrl)
+        assertEquals(LatLng(37.5808, 126.8956), r?.location)
+    }
+
+    @Test
+    fun 음식점에서_못_찾으면_카페에서_찾고_둘_다_없으면_null이다() {
+        val food = """{"meta":{},"documents":[{"id":"1","place_name":"다른집","x":"127.0","y":"37.5"}]}"""
+        val cafe = """{"meta":{},"documents":[{"id":"9","place_name":"카페집","category_name":"음식점 > 카페","x":"127.0","y":"37.5"}]}"""
+        val t = FakeTransport { url -> HttpResponse(200, if ("CE7" in url) cafe else food) }
+
+        assertEquals("카페집", runBlocking { client(t).findPlace("9", LatLng(37.5, 127.0)) }?.name)
+        assertEquals(2, t.urls.size)
+        assertEquals(null, runBlocking { client(t).findPlace("404", LatLng(37.5, 127.0)) })
+        assertEquals(null, runBlocking { client(t).findPlace(" ", LatLng(37.5, 127.0)) })
+    }
+
+    @Test
     fun 음식점_검색은_FD6과_키워드를_보내고_전체_일치_수를_돌려준다() {
         val body = """{"meta":{"total_count":37},"documents":[
             {"place_name":"스시집","category_name":"음식점 > 일식 > 초밥","address_name":"","x":"127.0","y":"37.5"}]}"""

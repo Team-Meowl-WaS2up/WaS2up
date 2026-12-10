@@ -10,6 +10,7 @@ import com.meowl.was2up.auth.data.TokenStore
 import com.meowl.was2up.common.network.ApiJson
 import com.meowl.was2up.common.network.AuthInterceptor
 import com.meowl.was2up.common.session.SessionManager
+import com.meowl.was2up.recommendation.PlaceLookupClient
 import com.meowl.was2up.recommendation.PlaceSearchClient
 import com.meowl.was2up.recommendation.Recommender
 import com.meowl.was2up.recommendation.data.RemoteRecommendationGateway
@@ -73,6 +74,8 @@ object NetworkModule {
     @Provides
     @Singleton
     fun kakaoLocalClient(): KakaoLocalClient = KakaoLocalClient(BuildConfig.KAKAO_REST_API_KEY)
+
+    @Provides fun placeLookupClient(client: KakaoLocalClient): PlaceLookupClient = client
 
     @Provides fun placeSearchClient(client: KakaoLocalClient): PlaceSearchClient = client
 

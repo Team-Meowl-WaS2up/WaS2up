@@ -33,10 +33,12 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.meowl.was2up.R
 import com.meowl.was2up.appointment.domain.AppointmentSummary
+import com.meowl.was2up.common.ui.DisplayZone
 import com.meowl.was2up.common.ui.OnReturnEffect
 import com.meowl.was2up.common.ui.StickerCard
 import com.meowl.was2up.common.ui.UiState
 import com.meowl.was2up.common.ui.Was2upTopBar
+import com.meowl.was2up.common.ui.rememberTimeText
 import com.meowl.was2up.common.ui.theme.Dimens
 import kotlinx.coroutines.delay
 import java.time.Instant
@@ -54,13 +56,13 @@ fun MainScreen(
     MainContent(state, viewModel::load, onAppointmentClick, onCreateClick, onSeeAllClick, onSettingsClick)
 }
 
-/** 1초마다 갱신되는 현재 시각. 카운트다운을 초 단위로 보이려고 쓴다. */
+/** 1분마다 갱신되는 현재 시각. 자정이 지나면 D-day가 바뀌고, 약속 시각이 지나면 "시작했어요"로 바뀐다. */
 @Composable
 private fun rememberNow(): Instant {
     var now by remember { mutableStateOf(Instant.now()) }
     LaunchedEffect(Unit) {
         while (true) {
-            delay(1000)
+            delay(60_000)
             now = Instant.now()
         }
     }
@@ -158,7 +160,8 @@ private fun UpcomingSection(
 
 @Composable
 private fun CountdownCard(appointment: AppointmentSummary, now: Instant, onClick: () -> Unit) {
-    val countdown = countdownOf(appointment.startsAt, now)
+    val days = daysUntil(appointment.startsAt, now, DisplayZone)
+    val timeText = rememberTimeText(appointment.startsAt)
     StickerCard(modifier = Modifier.fillMaxWidth(), onClick = onClick) {
         Row(
             Modifier.fillMaxWidth().padding(Dimens.SpacingMd),
@@ -173,19 +176,14 @@ private fun CountdownCard(appointment: AppointmentSummary, now: Instant, onClick
             Column(horizontalAlignment = Alignment.End) {
                 Text(
                     text = when {
-                        countdown.started -> stringResource(R.string.main_countdown_started)
-                        countdown.days == 0L -> stringResource(R.string.main_countdown_dday)
-                        else -> stringResource(R.string.main_countdown_days, countdown.days)
+                        hasStarted(appointment.startsAt, now) -> stringResource(R.string.main_countdown_started)
+                        days <= 0L -> stringResource(R.string.main_countdown_dday)
+                        else -> stringResource(R.string.main_countdown_days, days)
                     },
                     style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.tertiary,
                 )
-                if (!countdown.started) {
-                    Text(
-                        stringResource(R.string.main_countdown_time, countdown.hours, countdown.minutes, countdown.seconds),
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                }
+                Text(timeText, style = MaterialTheme.typography.bodyMedium)
             }
         }
     }

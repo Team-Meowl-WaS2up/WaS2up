@@ -48,6 +48,16 @@ data class RecommendedStation(
     val stationName: String,
 )
 
+/** 지도에서 고른 가게. 추천 결과에 없는 곳도 되므로 좌표와 카카오맵 링크를 함께 가진다. 분류·주소·링크는 못 찾았으면 빈 문자열이다. */
+data class MeetingPlace(
+    val name: String,
+    val category: String,
+    val address: String,
+    val lat: Double,
+    val lng: Double,
+    val placeUrl: String,
+)
+
 /** 약속 상세(서버 AppointmentDetailResponse). */
 data class AppointmentDetail(
     val id: Long,
@@ -64,6 +74,8 @@ data class AppointmentDetail(
     val confirmedStationName: String? = null,
     /** 초대 링크에 쓰는 코드. */
     val inviteCode: String = "",
+    /** 주선자가 지도에서 고른 약속 식당. 고르기 전에는 null이다. */
+    val confirmedRestaurant: MeetingPlace? = null,
 )
 
 /** 추천을 실행하려면 참여자가 이만큼 있어야 한다(FR-R-01). */

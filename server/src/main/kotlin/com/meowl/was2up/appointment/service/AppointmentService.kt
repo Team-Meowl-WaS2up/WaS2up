@@ -3,6 +3,8 @@ package com.meowl.was2up.appointment.service
 import com.meowl.was2up.appointment.dto.AppointmentDetailResponse
 import com.meowl.was2up.appointment.dto.AppointmentSummaryResponse
 import com.meowl.was2up.appointment.dto.CreateAppointmentRequest
+import com.meowl.was2up.appointment.dto.ConfirmRestaurantRequest
+import com.meowl.was2up.appointment.dto.ConfirmedRestaurantResponse
 import com.meowl.was2up.appointment.dto.ConfirmedStationResponse
 import com.meowl.was2up.appointment.dto.ParticipantResponse
 import com.meowl.was2up.appointment.dto.RecommendationResponse
@@ -160,6 +162,38 @@ class AppointmentService(
         return toDetail(appointment)
     }
 
+    /** 주선자가 지도에서 고른 식당을 약속 식당으로 정한다. 추천 결과에 없어도 된다. 진행 예정인 약속에서만 할 수 있다. */
+    @Transactional
+    fun confirmRestaurant(
+        userId: Long,
+        appointmentId: Long,
+        request: ConfirmRestaurantRequest,
+    ): AppointmentDetailResponse {
+        val appointment = requireHost(appointmentId, userId)
+        requireUpcoming(appointment)
+        appointment.confirmedRestaurantName = request.name.trim()
+        appointment.confirmedRestaurantCategory = request.category?.trim()?.ifEmpty { null }
+        appointment.confirmedRestaurantAddress = request.address?.trim()?.ifEmpty { null }
+        appointment.confirmedRestaurantLat = request.lat
+        appointment.confirmedRestaurantLng = request.lng
+        appointment.confirmedRestaurantUrl = request.placeUrl?.trim()?.ifEmpty { null }
+        appointments.saveAndFlush(appointment)
+        return toDetail(appointment)
+    }
+
+    /** 정한 약속 식당을 해제한다. 정해 둔 게 없어도 오류가 아니다. */
+    @Transactional
+    fun clearRestaurant(
+        userId: Long,
+        appointmentId: Long,
+    ): AppointmentDetailResponse {
+        val appointment = requireHost(appointmentId, userId)
+        requireUpcoming(appointment)
+        appointment.clearConfirmedRestaurant()
+        appointments.saveAndFlush(appointment)
+        return toDetail(appointment)
+    }
+
     private fun requireUpcoming(appointment: Appointment) {
         requireNotCanceled(appointment)
         if (AppointmentPhase.of(appointment.status, appointment.startsAt, now()) != AppointmentPhase.UPCOMING) {
@@ -240,7 +274,22 @@ class AppointmentService(
             keywords = participantResponses.flatMap { it.keywords }.distinct().sorted(),
             participants = participantResponses,
             confirmedStation = appointment.confirmedStation(),
+            confirmedRestaurant = appointment.confirmedRestaurant(),
             recommendations = recommendations.findByAppointmentIdOrderByRank(appointmentId).map { it.toResponse() },
+        )
+    }
+
+    private fun Appointment.confirmedRestaurant(): ConfirmedRestaurantResponse? {
+        val name = confirmedRestaurantName ?: return null
+        val lat = confirmedRestaurantLat ?: return null
+        val lng = confirmedRestaurantLng ?: return null
+        return ConfirmedRestaurantResponse(
+            name = name,
+            category = confirmedRestaurantCategory.orEmpty(),
+            address = confirmedRestaurantAddress.orEmpty(),
+            lat = lat,
+            lng = lng,
+            placeUrl = confirmedRestaurantUrl.orEmpty(),
         )
     }
 

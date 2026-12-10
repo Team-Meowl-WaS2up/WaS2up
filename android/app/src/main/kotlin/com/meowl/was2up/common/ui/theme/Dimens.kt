@@ -36,6 +36,7 @@ object Dimens {
     val MapPinSelectedSize = 32.dp
     val MapPinRing = 3.dp
     val MapStartPinSize = 18.dp
+    val MapMeetingPinSize = 40.dp
     val MapRestaurantPinSize = 14.dp
     val MapRestaurantPinSelectedSize = 24.dp
     val MapLabelText = 14.sp

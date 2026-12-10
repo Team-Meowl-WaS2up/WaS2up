@@ -2,6 +2,7 @@ package com.meowl.was2up.recommendation.domain
 
 import com.meowl.was2up.appointment.data.AppointmentDetail
 import com.meowl.was2up.appointment.data.AppointmentPhase
+import com.meowl.was2up.appointment.domain.MeetingPlace
 import com.meowl.was2up.appointment.data.Participant
 import com.meowl.was2up.appointment.data.SaveRecommendationsRequest
 import com.meowl.was2up.appointment.data.StartPoint
@@ -69,6 +70,12 @@ class RunRecommendationUseCaseTest {
         override suspend fun confirmPlace(id: Long, rank: Int) = appointment
 
         override suspend fun clearPlace(id: Long) = appointment
+
+        override suspend fun confirmRestaurant(id: Long, place: MeetingPlace) = appointment
+
+        override suspend fun clearRestaurant(id: Long) = appointment
+
+        override suspend fun lookupPlace(poiId: String, lat: Double, lng: Double): MeetingPlace? = null
     }
 
     private class FakePlaces(

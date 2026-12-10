@@ -63,6 +63,8 @@ data class StationPin(
     val label: String,
     val lat: Double,
     val lng: Double,
+    /** 약속 장소로 확정된 역. 고르는 중인 역(주황 동그라미)과 달리 초록 별로 그린다. */
+    val confirmed: Boolean = false,
 )
 
 /** 고른 역 근처 음식점 하나. [index]는 그 역의 음식점 목록에서의 위치다. */
@@ -75,6 +77,13 @@ data class RestaurantPin(
 
 /** 지도에 찍는 참여자 출발지 하나. [label]은 "은송 출발"처럼 그대로 보인다. */
 data class StartPin(
+    val label: String,
+    val lat: Double,
+    val lng: Double,
+)
+
+/** 주선자가 정한 약속 식당. 지도에서 가장 눈에 띄게 찍는다. */
+data class MeetingPin(
     val label: String,
     val lat: Double,
     val lng: Double,
@@ -103,6 +112,9 @@ fun StationMap(
     selectedRestaurant: Int? = null,
     onRestaurantClick: (Int) -> Unit = {},
     starts: List<StartPin> = emptyList(),
+    meeting: MeetingPin? = null,
+    /** 우리 핀이 아닌 지도 위 가게를 눌렀다. 카카오 장소 ID, 지도에 적힌 이름, 누른 위치가 온다. */
+    onPoiClick: (poiId: String, name: String, lat: Double, lng: Double) -> Unit = { _, _, _, _ -> },
 ) {
     if (LocalInspectionMode.current) {
         MapMessage(stringResource(R.string.recommendation_map_preview), modifier)
@@ -118,6 +130,7 @@ fun StationMap(
     val lifecycleOwner = LocalLifecycleOwner.current
     val currentOnPinClick by rememberUpdatedState(onPinClick)
     val currentOnRestaurantClick by rememberUpdatedState(onRestaurantClick)
+    val currentOnPoiClick by rememberUpdatedState(onPoiClick)
     var kakaoMap by remember { mutableStateOf<KakaoMap?>(null) }
     val mapView = remember { MapView(context) }
 
@@ -140,6 +153,13 @@ fun StationMap(
                             is PinTag.Restaurant -> currentOnRestaurantClick(tag.index)
                         }
                         true
+                    }
+                    map.setPoiClickable(true)
+                    // 지도의 가게 글씨나 아이콘을 누르면 Poi에 장소 ID와 지도에 적힌 이름이 함께 온다.
+                    map.setOnMapClickListener { _, position, _, poi ->
+                        if (poi.isPoi && poi.name.isNotBlank()) {
+                            currentOnPoiClick(poi.poiId.orEmpty(), poi.name, position.latitude, position.longitude)
+                        }
                     }
                     kakaoMap = map
                 }
@@ -166,11 +186,11 @@ fun StationMap(
     // 스타일은 지도마다 한 번만 등록한다. 그릴 때마다 등록하면 고른 역을 바꿀 때마다 쌓인다.
     val registered = remember(kakaoMap, pinStyles) { kakaoMap?.labelManager?.let { pinStyles.register(it) } }
 
-    LaunchedEffect(registered, pins, selectedRank, restaurants, selectedRestaurant, starts) {
+    LaunchedEffect(registered, pins, selectedRank, restaurants, selectedRestaurant, starts, meeting) {
         val map = kakaoMap ?: return@LaunchedEffect
         val styles = registered ?: return@LaunchedEffect
         val layer = map.labelManager?.layer ?: return@LaunchedEffect
-        drawPins(layer, pins, selectedRank, restaurants, selectedRestaurant, starts, styles)
+        drawPins(layer, pins, selectedRank, restaurants, selectedRestaurant, starts, meeting, styles)
     }
 
     // 처음에는 모든 역이 보이게, 그다음부터는 고른 역으로 카메라를 옮긴다.
@@ -186,6 +206,11 @@ fun StationMap(
                 map.moveCamera(CameraUpdateFactory.newCenterPosition(LatLng.from(it.lat, it.lng), STATION_ZOOM_LEVEL))
             }
         }
+    }
+    // 약속 식당을 정하면 그 위치로 옮겨 정해진 것이 바로 보이게 한다.
+    LaunchedEffect(kakaoMap, meeting) {
+        val map = kakaoMap ?: return@LaunchedEffect
+        meeting?.let { map.moveCamera(CameraUpdateFactory.newCenterPosition(LatLng.from(it.lat, it.lng))) }
     }
     // 음식점을 고르면 확대 수준은 그대로 두고 그 위치로만 옮긴다.
     LaunchedEffect(kakaoMap, selectedRestaurant) {
@@ -230,9 +255,18 @@ private fun drawPins(
     restaurants: List<RestaurantPin>,
     selectedRestaurant: Int?,
     starts: List<StartPin>,
+    meeting: MeetingPin?,
     styles: RegisteredStyles,
 ) {
     layer.removeAll()
+    meeting?.let {
+        layer.addLabel(
+            LabelOptions.from(LatLng.from(it.lat, it.lng))
+                .setStyles(styles.meeting)
+                .setTexts(LabelTextBuilder().setTexts(it.label))
+                .setRank(Long.MAX_VALUE),
+        )
+    }
     starts.forEach { s ->
         layer.addLabel(
             LabelOptions.from(LatLng.from(s.lat, s.lng))
@@ -255,9 +289,9 @@ private fun drawPins(
         val isSelected = pin.rank == selectedRank
         layer.addLabel(
             LabelOptions.from(LatLng.from(pin.lat, pin.lng))
-                .setStyles(if (isSelected) styles.selected else styles.normal)
+                .setStyles(if (pin.confirmed) styles.confirmedStation else if (isSelected) styles.selected else styles.normal)
                 .setTexts(LabelTextBuilder().setTexts(pin.label))
-                .setRank(if (isSelected) Long.MAX_VALUE else (pins.size - pin.rank).toLong() + 1)
+                .setRank(if (isSelected || pin.confirmed) Long.MAX_VALUE - 2 else (pins.size - pin.rank).toLong() + 1)
                 .setClickable(true)
                 .setTag(PinTag.Station(pin.rank)),
         )
@@ -270,6 +304,8 @@ private class RegisteredStyles(
     val restaurant: com.kakao.vectormap.label.LabelStyles,
     val restaurantSelected: com.kakao.vectormap.label.LabelStyles,
     val start: com.kakao.vectormap.label.LabelStyles,
+    val meeting: com.kakao.vectormap.label.LabelStyles,
+    val confirmedStation: com.kakao.vectormap.label.LabelStyles,
 )
 
 private class PinStyles(
@@ -278,6 +314,8 @@ private class PinStyles(
     val restaurant: LabelStyles,
     val restaurantSelected: LabelStyles,
     val start: LabelStyles,
+    val meeting: LabelStyles,
+    val confirmedStation: LabelStyles,
 ) {
     fun register(manager: com.kakao.vectormap.label.LabelManager): RegisteredStyles? {
         return RegisteredStyles(
@@ -286,6 +324,8 @@ private class PinStyles(
             restaurant = manager.addLabelStyles(restaurant) ?: return null,
             restaurantSelected = manager.addLabelStyles(restaurantSelected) ?: return null,
             start = manager.addLabelStyles(start) ?: return null,
+            meeting = manager.addLabelStyles(meeting) ?: return null,
+            confirmedStation = manager.addLabelStyles(confirmedStation) ?: return null,
         )
     }
 }
@@ -308,8 +348,9 @@ private fun rememberPinStyles(): PinStyles {
         with(density) {
             val textSize = Dimens.MapLabelText.toPx().roundToInt()
             val stroke = Dimens.MapLabelTextStroke.roundToPx()
-            fun style(fill: Int, size: Dp, withText: Boolean = true): LabelStyles {
-                val base = LabelStyle.from(pinBitmap(size.roundToPx(), fill, ring, Dimens.MapPinRing.roundToPx()))
+            fun style(fill: Int, size: Dp, withText: Boolean = true, star: Boolean = false): LabelStyles {
+                val px = size.roundToPx()
+                val base = LabelStyle.from(pinBitmap(px, fill, ring, Dimens.MapPinRing.roundToPx(), star))
                     .setAnchorPoint(0.5f, 0.5f)
                 return LabelStyles.from(if (withText) base.setTextStyles(textSize, text, stroke, ring) else base)
             }
@@ -319,21 +360,79 @@ private fun rememberPinStyles(): PinStyles {
                 restaurant = style(secondary, Dimens.MapRestaurantPinSize, withText = false),
                 restaurantSelected = style(secondary, Dimens.MapRestaurantPinSelectedSize),
                 start = style(startColor, Dimens.MapStartPinSize),
+                // 확정된 것은 별 모양이다: 역은 초록, 식당은 빨강. 고르는 중인 것(주황 동그라미)과 모양부터 다르다.
+                meeting = style(startColor, Dimens.MapMeetingPinSize, star = true),
+                confirmedStation = style(primary, Dimens.MapMeetingPinSize, star = true),
             )
         }
     }
 }
 
-/** 테두리가 있는 동그라미 핀. 그림 파일 없이 그려서 테마 색을 그대로 쓴다. */
-private fun pinBitmap(sizePx: Int, fill: Int, ring: Int, ringPx: Int): Bitmap {
-    val bitmap = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
+/** 핀 둘레의 그림자 여백. 앵커가 가운데라 사방에 같게 둔다. */
+private const val SHADOW_PAD_FRACTION = 0.15f
+
+private fun lighten(color: Int, f: Float): Int = android.graphics.Color.rgb(
+    (android.graphics.Color.red(color) + (255 - android.graphics.Color.red(color)) * f).toInt(),
+    (android.graphics.Color.green(color) + (255 - android.graphics.Color.green(color)) * f).toInt(),
+    (android.graphics.Color.blue(color) + (255 - android.graphics.Color.blue(color)) * f).toInt(),
+)
+
+private fun darken(color: Int, f: Float): Int = android.graphics.Color.rgb(
+    (android.graphics.Color.red(color) * (1 - f)).toInt(),
+    (android.graphics.Color.green(color) * (1 - f)).toInt(),
+    (android.graphics.Color.blue(color) * (1 - f)).toInt(),
+)
+
+/**
+ * 입체감 있는 핀을 그린다: 아래로 드리운 그림자, 밝은 테두리, 왼쪽 위에서 빛을 받는 둥근 면, 반짝이는 하이라이트.
+ * [star]면 별, 아니면 동그라미다. 그림 파일 없이 그려서 테마 색을 그대로 쓴다.
+ */
+private fun pinBitmap(sizePx: Int, fill: Int, ring: Int, ringPx: Int, star: Boolean = false): Bitmap {
+    val pad = (sizePx * SHADOW_PAD_FRACTION).toInt()
+    val total = sizePx + pad * 2
+    val bitmap = Bitmap.createBitmap(total, total, Bitmap.Config.ARGB_8888)
     val canvas = Canvas(bitmap)
+    val c = total / 2f
+    val r = sizePx / 2f
+    fun shape(radius: Float, cy: Float = c): android.graphics.Path {
+        val path = android.graphics.Path()
+        if (!star) {
+            path.addCircle(c, cy, radius, android.graphics.Path.Direction.CW)
+        } else {
+            for (i in 0 until 10) {
+                val rr = if (i % 2 == 0) radius else radius * 0.45f
+                val a = Math.PI / 5 * i - Math.PI / 2
+                val x = c + (rr * Math.cos(a)).toFloat()
+                val y = cy + (rr * Math.sin(a)).toFloat() + if (i == 0) 0f else 0f
+                if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+            }
+            path.close()
+        }
+        return path
+    }
     val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-    val radius = sizePx / 2f
-    paint.color = ring
-    canvas.drawCircle(radius, radius, radius, paint)
-    paint.color = fill
-    canvas.drawCircle(radius, radius, radius - ringPx, paint)
+    paint.strokeJoin = Paint.Join.ROUND
+    // 두께: 아래로 살짝 내린 어두운 같은 모양을 먼저 깐다. 반투명 그림자는 지도 SDK가 회색 덩어리로 그려서 쓰지 않는다.
+    paint.color = darken(fill, 0.5f)
+    canvas.drawPath(shape(r * 0.95f, c + pad * 0.6f), paint)
+    // 테두리: 위는 밝고 아래는 어두운 그라데이션으로 두께가 느껴지게 한다.
+    paint.shader = android.graphics.LinearGradient(c, c - r, c, c + r, lighten(ring, 0.3f), darken(ring, 0.12f), android.graphics.Shader.TileMode.CLAMP)
+    canvas.drawPath(shape(r), paint)
+    // 면: 왼쪽 위가 밝고 가장자리로 갈수록 어두운 방사형 그라데이션.
+    paint.shader = android.graphics.RadialGradient(
+        c - r * 0.35f, c - r * 0.4f, r * 1.25f,
+        intArrayOf(lighten(fill, 0.4f), fill, darken(fill, 0.22f)),
+        floatArrayOf(0f, 0.55f, 1f),
+        android.graphics.Shader.TileMode.CLAMP,
+    )
+    canvas.drawPath(shape(r - ringPx), paint)
+    // 하이라이트: 왼쪽 위의 작은 반사광.
+    paint.shader = android.graphics.RadialGradient(
+        c - r * 0.3f, c - r * 0.35f, r * 0.45f,
+        android.graphics.Color.argb(170, 255, 255, 255), android.graphics.Color.argb(0, 255, 255, 255),
+        android.graphics.Shader.TileMode.CLAMP,
+    )
+    canvas.drawCircle(c - r * 0.3f, c - r * 0.35f, r * 0.45f, paint)
     return bitmap
 }
 

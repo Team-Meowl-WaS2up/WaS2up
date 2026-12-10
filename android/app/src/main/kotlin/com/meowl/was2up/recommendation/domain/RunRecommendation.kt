@@ -1,6 +1,7 @@
 package com.meowl.was2up.recommendation.domain
 
 import com.meowl.was2up.appointment.data.AppointmentDetail
+import com.meowl.was2up.appointment.domain.MeetingPlace
 import com.meowl.was2up.appointment.data.RecommendationLimits
 import com.meowl.was2up.appointment.data.SaveRecommendationItem
 import com.meowl.was2up.appointment.data.SaveRecommendationsRequest
@@ -60,6 +61,15 @@ interface RecommendationGateway {
 
     /** 정한 약속 장소를 해제한다. */
     suspend fun clearPlace(id: Long): AppointmentDetail
+
+    /** 주선자가 지도에서 고른 가게를 약속 식당으로 정한다. */
+    suspend fun confirmRestaurant(id: Long, place: MeetingPlace): AppointmentDetail
+
+    /** 정한 약속 식당을 해제한다. */
+    suspend fun clearRestaurant(id: Long): AppointmentDetail
+
+    /** 지도에서 누른 가게(카카오 장소 [poiId])의 이름·분류·주소·링크를 찾는다. 못 찾으면 null이고, 네트워크 오류는 예외다. */
+    suspend fun lookupPlace(poiId: String, lat: Double, lng: Double): MeetingPlace?
 }
 
 data class MyProfile(val userId: Long, val home: LatLng?)

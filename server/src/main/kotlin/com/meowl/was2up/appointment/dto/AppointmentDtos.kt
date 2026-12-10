@@ -81,6 +81,8 @@ data class AppointmentDetailResponse(
     val participants: List<ParticipantResponse>,
     /** 주선자가 정한 약속 장소(역). 정하기 전에는 null이다. */
     val confirmedStation: ConfirmedStationResponse?,
+    /** 주선자가 지도에서 고른 약속 식당. 고르기 전에는 null이다. */
+    val confirmedRestaurant: ConfirmedRestaurantResponse?,
     /** 순위 순. 추천 전에는 빈 목록이다(FR-A-03). */
     val recommendations: List<RecommendationResponse>,
 )
@@ -89,6 +91,34 @@ data class JoinAppointmentRequest(
     @field:jakarta.validation.constraints.NotBlank
     @field:jakarta.validation.constraints.Size(max = 32)
     val code: String,
+)
+
+/** 주선자가 고른 식당. 추천 결과에 없는 가게도 되므로 앱이 지도에서 얻은 값을 그대로 받는다. */
+data class ConfirmRestaurantRequest(
+    @field:jakarta.validation.constraints.NotBlank
+    @field:jakarta.validation.constraints.Size(max = 100)
+    val name: String,
+    @field:jakarta.validation.constraints.Size(max = 100)
+    val category: String? = null,
+    @field:jakarta.validation.constraints.Size(max = 255)
+    val address: String? = null,
+    @field:jakarta.validation.constraints.DecimalMin("-90.0")
+    @field:jakarta.validation.constraints.DecimalMax("90.0")
+    val lat: Double,
+    @field:jakarta.validation.constraints.DecimalMin("-180.0")
+    @field:jakarta.validation.constraints.DecimalMax("180.0")
+    val lng: Double,
+    @field:jakarta.validation.constraints.Size(max = 300)
+    val placeUrl: String? = null,
+)
+
+data class ConfirmedRestaurantResponse(
+    val name: String,
+    val category: String,
+    val address: String,
+    val lat: Double,
+    val lng: Double,
+    val placeUrl: String,
 )
 
 data class ConfirmedStationResponse(

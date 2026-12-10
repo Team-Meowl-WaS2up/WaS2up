@@ -34,6 +34,10 @@ class AppointmentRepository @Inject constructor(
 
     suspend fun confirmPlace(id: Long, rank: Int) = apiCall { api.confirmPlace(id, ConfirmPlaceRequest(rank)) }
 
+    suspend fun confirmRestaurant(id: Long, restaurant: ConfirmedRestaurant) = apiCall { api.confirmRestaurant(id, restaurant) }
+
+    suspend fun clearRestaurant(id: Long) = apiCall { api.clearRestaurant(id) }
+
     suspend fun clearPlace(id: Long) = apiCall { api.clearPlace(id) }
 
     suspend fun updateMine(id: Long, request: UpdateMyParticipationRequest) = apiCall { api.updateMine(id, request) }

@@ -123,6 +123,9 @@ internal fun AppointmentDetail.toDomain(myUserId: Long) = DomainDetail(
     phase = status.toDomain(),
     isHost = hostId == myUserId,
     inviteCode = inviteCode,
+    confirmedRestaurant = confirmedRestaurant?.let {
+        com.meowl.was2up.appointment.domain.MeetingPlace(it.name, it.category, it.address, it.lat, it.lng, it.placeUrl)
+    },
     keywords = keywords,
     participants = participants.map {
         DomainParticipant(

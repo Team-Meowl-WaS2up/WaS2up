@@ -20,3 +20,12 @@ fun rememberDateTimeText(instant: Instant): String {
     val formatter = remember(pattern, locale) { DateTimeFormatter.ofPattern(pattern, locale) }
     return remember(instant, formatter) { formatter.format(instant.atZone(DisplayZone)) }
 }
+
+/** 시각만 보이는 문자열. 예: "오후 7:30" */
+@Composable
+fun rememberTimeText(instant: Instant): String {
+    val pattern = stringResource(R.string.appointment_time_format)
+    val locale = LocalConfiguration.current.locales[0]
+    val formatter = remember(pattern, locale) { DateTimeFormatter.ofPattern(pattern, locale) }
+    return remember(instant, formatter) { formatter.format(instant.atZone(DisplayZone)) }
+}

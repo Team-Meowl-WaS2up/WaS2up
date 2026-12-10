@@ -1,27 +1,15 @@
 package com.meowl.was2up.main
 
-import java.time.Duration
 import java.time.Instant
+import java.time.ZoneId
+import java.time.temporal.ChronoUnit
 
-/** 약속 시작까지 남은 시간. [started]이면 이미 시작했다(남은 시간은 모두 0). */
-data class Countdown(
-    val days: Long,
-    val hours: Int,
-    val minutes: Int,
-    val seconds: Int,
-    val started: Boolean,
-)
+/**
+ * 오늘부터 약속 날짜까지 남은 날수(달력 기준). 오늘이면 0, 내일이면 1이다.
+ * 24시간 단위가 아니라 날짜로 세서, 오늘 밤 약속은 "D-Day", 내일 아침 약속은 "D-1"로 보인다.
+ */
+fun daysUntil(startsAt: Instant, now: Instant, zone: ZoneId): Long =
+    ChronoUnit.DAYS.between(now.atZone(zone).toLocalDate(), startsAt.atZone(zone).toLocalDate())
 
-/** [now]부터 [startsAt]까지를 일·시·분·초로 나눈다. 초 단위 아래는 버린다. */
-fun countdownOf(startsAt: Instant, now: Instant): Countdown {
-    val remaining = Duration.between(now, startsAt)
-    if (remaining.isZero || remaining.isNegative) return Countdown(0, 0, 0, 0, started = true)
-    val total = remaining.seconds
-    return Countdown(
-        days = total / 86_400,
-        hours = ((total % 86_400) / 3_600).toInt(),
-        minutes = ((total % 3_600) / 60).toInt(),
-        seconds = (total % 60).toInt(),
-        started = false,
-    )
-}
+/** 약속 시각이 이미 지났는지. */
+fun hasStarted(startsAt: Instant, now: Instant): Boolean = !startsAt.isAfter(now)

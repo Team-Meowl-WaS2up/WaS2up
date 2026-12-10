@@ -36,6 +36,19 @@ class Appointment(
     @Column(name = "confirmed_station_lng")
     var confirmedStationLng: Double? = null,
     /** 초대 링크에 들어가는 코드. 약속을 만들 때 정해지고 바뀌지 않는다. */
+    /** 주선자가 지도에서 고른 약속 식당. 고르기 전에는 모두 null이다. 추천과 별개라 다시 계산해도 남는다. */
+    @Column(name = "confirmed_restaurant_name", length = 100)
+    var confirmedRestaurantName: String? = null,
+    @Column(name = "confirmed_restaurant_category", length = 100)
+    var confirmedRestaurantCategory: String? = null,
+    @Column(name = "confirmed_restaurant_address")
+    var confirmedRestaurantAddress: String? = null,
+    @Column(name = "confirmed_restaurant_lat")
+    var confirmedRestaurantLat: Double? = null,
+    @Column(name = "confirmed_restaurant_lng")
+    var confirmedRestaurantLng: Double? = null,
+    @Column(name = "confirmed_restaurant_url", length = 300)
+    var confirmedRestaurantUrl: String? = null,
     @Column(name = "invite_code", nullable = false, updatable = false, length = 32)
     var inviteCode: String = newInviteCode(),
     @Column(name = "created_at", nullable = false, updatable = false)
@@ -51,6 +64,15 @@ class Appointment(
         confirmedStationName = null
         confirmedStationLat = null
         confirmedStationLng = null
+    }
+
+    fun clearConfirmedRestaurant() {
+        confirmedRestaurantName = null
+        confirmedRestaurantCategory = null
+        confirmedRestaurantAddress = null
+        confirmedRestaurantLat = null
+        confirmedRestaurantLng = null
+        confirmedRestaurantUrl = null
     }
 
     @PreUpdate

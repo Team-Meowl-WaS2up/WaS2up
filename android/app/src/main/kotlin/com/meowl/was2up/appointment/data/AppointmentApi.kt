@@ -56,6 +56,13 @@ interface AppointmentApi {
     @DELETE("api/v1/appointments/{id}/place")
     suspend fun clearPlace(@Path("id") id: Long): AppointmentDetail
 
+    /** 지도에서 고른 식당을 약속 식당으로 정한다(주선자만). 추천 결과에 없는 가게도 된다. */
+    @PUT("api/v1/appointments/{id}/restaurant")
+    suspend fun confirmRestaurant(@Path("id") id: Long, @Body request: ConfirmedRestaurant): AppointmentDetail
+
+    @DELETE("api/v1/appointments/{id}/restaurant")
+    suspend fun clearRestaurant(@Path("id") id: Long): AppointmentDetail
+
     @PUT("api/v1/appointments/{id}/recommendations")
     suspend fun saveRecommendations(@Path("id") id: Long, @Body request: SaveRecommendationsRequest): AppointmentDetail
 }
@@ -113,8 +120,21 @@ data class AppointmentDetail(
     val participants: List<Participant> = emptyList(),
     /** 주선자가 정한 약속 장소(역). 정하기 전에는 null이다. */
     val confirmedStation: ConfirmedStation? = null,
+    /** 주선자가 지도에서 고른 약속 식당. 고르기 전에는 null이다. */
+    val confirmedRestaurant: ConfirmedRestaurant? = null,
     /** 순위 순. 추천 전에는 빈 목록이다(FR-A-03). */
     val recommendations: List<SavedRecommendation> = emptyList(),
+)
+
+/** 약속 식당. 정할 때 보내는 값과 상세에서 받는 값이 같다. */
+@Serializable
+data class ConfirmedRestaurant(
+    val name: String,
+    val category: String = "",
+    val address: String = "",
+    val lat: Double,
+    val lng: Double,
+    val placeUrl: String = "",
 )
 
 @Serializable
