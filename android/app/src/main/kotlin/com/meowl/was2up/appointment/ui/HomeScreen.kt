@@ -34,6 +34,7 @@ fun HomeScreen(
     onAppointmentClick: (Long) -> Unit,
     onCreateClick: () -> Unit,
     onSettingsClick: () -> Unit,
+    onHomeClick: () -> Unit,
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -45,6 +46,7 @@ fun HomeScreen(
         onAppointmentClick = onAppointmentClick,
         onCreateClick = onCreateClick,
         onSettingsClick = onSettingsClick,
+        onHomeClick = onHomeClick,
     )
 }
 
@@ -56,11 +58,13 @@ fun HomeContent(
     onAppointmentClick: (Long) -> Unit,
     onCreateClick: () -> Unit,
     onSettingsClick: () -> Unit,
+    onHomeClick: () -> Unit = {},
 ) {
     Scaffold(
         topBar = {
             Was2upTopBar(
                 title = stringResource(R.string.home_title),
+                onHome = onHomeClick,
                 actions = {
                     IconButton(onClick = onSettingsClick) {
                         Icon(

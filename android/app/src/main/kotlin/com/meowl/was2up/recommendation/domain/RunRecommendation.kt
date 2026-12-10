@@ -54,6 +54,12 @@ interface RecommendationGateway {
     suspend fun me(): MyProfile
 
     suspend fun save(id: Long, request: SaveRecommendationsRequest): AppointmentDetail
+
+    /** 주선자가 [rank]위 역을 약속 장소로 정한다. */
+    suspend fun confirmPlace(id: Long, rank: Int): AppointmentDetail
+
+    /** 정한 약속 장소를 해제한다. */
+    suspend fun clearPlace(id: Long): AppointmentDetail
 }
 
 data class MyProfile(val userId: Long, val home: LatLng?)
@@ -86,10 +92,13 @@ class RunRecommendationUseCase @Inject constructor(
         val starts = mutableListOf<StartPointUsed>()
         val missing = mutableListOf<String?>()
         for (p in appointment.participants) {
-            val own = p.start?.let { LatLng(it.lat, it.lng) }
+            val start = p.start
+            val own = start?.takeUnless { it.fromHome }?.let { LatLng(it.lat, it.lng) }
             when {
                 own != null -> starts += StartPointUsed(p.userId, p.nickname, own, fromHome = false)
+                // 내 집은 정확한 좌표를 쓰고, 다른 참여자는 서버가 뭉뚱그려 준 집 근처 좌표를 쓴다.
                 p.userId == me.userId && me.home != null -> starts += StartPointUsed(p.userId, p.nickname, me.home, fromHome = true)
+                start != null -> starts += StartPointUsed(p.userId, p.nickname, LatLng(start.lat, start.lng), fromHome = true)
                 else -> missing += p.nickname
             }
         }
@@ -132,6 +141,10 @@ internal fun List<RecommendedStation>.toSaveItems(): List<SaveRecommendationItem
                     SavedRestaurant(
                         name = it.name.trim().take(RecommendationLimits.MAX_RESTAURANT_NAME),
                         category = it.category.trim().take(RecommendationLimits.MAX_RESTAURANT_CATEGORY),
+                        address = it.address.trim().take(RecommendationLimits.MAX_RESTAURANT_ADDRESS),
+                        lat = it.location?.lat,
+                        lng = it.location?.lng,
+                        placeUrl = it.placeUrl.trim().take(RecommendationLimits.MAX_RESTAURANT_URL),
                     )
                 },
         )

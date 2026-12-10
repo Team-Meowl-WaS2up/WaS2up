@@ -35,11 +35,16 @@ object Dimens {
     val MapPinSize = 22.dp
     val MapPinSelectedSize = 32.dp
     val MapPinRing = 3.dp
+    val MapStartPinSize = 18.dp
+    val MapRestaurantPinSize = 14.dp
+    val MapRestaurantPinSelectedSize = 24.dp
     val MapLabelText = 14.sp
     val MapLabelTextStroke = 2.dp
 
-    /** 추천 결과에서 순위 시트가 처음 올라와 있는 높이. 위쪽은 지도가 보인다. */
-    val RankSheetPeekHeight = 320.dp
+    /** 지도와 순위 목록 사이 손잡이. */
+    val SplitHandleHeight = 28.dp
+    val SplitHandleWidth = 48.dp
+    val SplitHandleThickness = 5.dp
 
     /** 순위 숫자 동그라미. */
     val RankBadgeSize = 36.dp

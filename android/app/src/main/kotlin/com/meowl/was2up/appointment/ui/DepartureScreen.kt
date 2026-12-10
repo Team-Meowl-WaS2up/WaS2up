@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
@@ -50,6 +49,7 @@ import com.meowl.was2up.common.ui.StateContent
 import com.meowl.was2up.common.ui.StickerCard
 import com.meowl.was2up.common.ui.UiState
 import com.meowl.was2up.common.ui.Was2upTopBar
+import com.meowl.was2up.common.ui.anyLanguageKeyboard
 import com.meowl.was2up.common.ui.theme.Dimens
 import com.meowl.was2up.common.ui.theme.Was2upTheme
 import com.meowl.was2up.place.AddressSearchSheet
@@ -147,7 +147,7 @@ private fun StartCard(state: DepartureUiState, actions: DepartureActions) {
             Text(
                 text = startText(state),
                 style = MaterialTheme.typography.bodyLarge,
-                color = if (state.start == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+                color = if (state.start == null && !state.isStartHome) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
             )
             Text(
                 text = stringResource(R.string.departure_start_help),
@@ -158,7 +158,7 @@ private fun StartCard(state: DepartureUiState, actions: DepartureActions) {
                 horizontalArrangement = Arrangement.spacedBy(Dimens.SpacingSm),
                 verticalArrangement = Arrangement.spacedBy(Dimens.SpacingSm),
             ) {
-                if (state.home != null && !state.isStartHome) {
+                if (state.home != null && state.start != null) {
                     FilledTonalButton(onClick = actions.onUseHome, modifier = buttonModifier) {
                         Text(stringResource(R.string.departure_use_home))
                     }
@@ -191,8 +191,8 @@ private fun StartCard(state: DepartureUiState, actions: DepartureActions) {
 /** 집이면 "집", 장소면 이름(주소), 정하지 않았으면 안내 문구. 집 주소 자체는 보이지 않는다. */
 @Composable
 private fun startText(state: DepartureUiState): String {
-    val start = state.start ?: return stringResource(R.string.departure_start_empty)
     if (state.isStartHome) return stringResource(R.string.departure_start_home)
+    val start = state.start ?: return stringResource(R.string.departure_start_empty)
     val label = start.label
     val address = start.address
     return when {
@@ -216,7 +216,7 @@ private fun KeywordCard(state: DepartureUiState, actions: DepartureActions) {
                     placeholder = { Text(stringResource(R.string.departure_keyword_placeholder)) },
                     singleLine = true,
                     enabled = state.keywords.size < MY_KEYWORDS_MAX,
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardOptions = anyLanguageKeyboard(ImeAction.Done),
                     keyboardActions = KeyboardActions(onDone = { actions.onAddKeyword() }),
                     modifier = Modifier.weight(1f),
                 )

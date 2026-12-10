@@ -13,6 +13,14 @@ data object LoginRoute
 @Serializable
 data object ProfileSetupRoute
 
+/** 메인(인사말과 곧 다가오는 약속). 로그인한 뒤 처음 보이는 화면이다. */
+@Serializable
+data object MainRoute
+
+/** 초대 링크로 들어온 약속 참여. [code]는 약속의 초대 코드다. */
+@Serializable
+data class JoinRoute(val code: String)
+
 /** SCR-02 홈(약속 목록) */
 @Serializable
 data object HomeRoute

@@ -146,11 +146,20 @@ private fun DetailHeader(detail: AppointmentDetail) {
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        detail.recommendations.firstOrNull()?.let {
+        val confirmed = detail.confirmedStationName
+        if (confirmed != null) {
             Text(
-                text = stringResource(R.string.appointment_top_station, it.stationName),
-                style = MaterialTheme.typography.bodyLarge,
+                text = stringResource(R.string.appointment_confirmed_station, confirmed),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.tertiary,
             )
+        } else {
+            detail.recommendations.firstOrNull()?.let {
+                Text(
+                    text = stringResource(R.string.appointment_top_station, it.stationName),
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+            }
         }
         if (detail.keywords.isNotEmpty()) KeywordRow(detail.keywords)
     }
@@ -182,10 +191,11 @@ private fun ParticipantSection(participants: List<Participant>) {
     }
 }
 
-/** 출발지 이름 → 주소 순으로 보인다. 정하지 않은 사람은 다른 사람이 추천을 받을 때 빠지므로 미정으로 보인다. */
+/** 출발지 이름 → 주소 순으로 보인다. 정하지 않은 사람은 서버가 채운 집 근처 위치로 보이고, 집도 없으면 미정으로 보인다. */
 @Composable
 private fun startText(participant: Participant): String {
     val start = participant.start ?: return stringResource(R.string.appointment_start_unset)
+    if (start.fromHome) return stringResource(R.string.appointment_start_home)
     val place = start.label ?: start.address ?: return stringResource(R.string.appointment_start_set)
     return stringResource(R.string.appointment_start_place, place)
 }

@@ -24,4 +24,8 @@ class RemoteRecommendationGateway @Inject constructor(
 
     override suspend fun save(id: Long, request: SaveRecommendationsRequest): AppointmentDetail =
         appointments.saveRecommendations(id, request).getOrThrow()
+
+    override suspend fun confirmPlace(id: Long, rank: Int): AppointmentDetail = appointments.confirmPlace(id, rank).getOrThrow()
+
+    override suspend fun clearPlace(id: Long): AppointmentDetail = appointments.clearPlace(id).getOrThrow()
 }

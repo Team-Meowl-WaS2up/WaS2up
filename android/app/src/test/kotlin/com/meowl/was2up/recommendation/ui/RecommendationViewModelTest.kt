@@ -2,6 +2,7 @@ package com.meowl.was2up.recommendation.ui
 
 import com.meowl.was2up.appointment.data.AppointmentDetail
 import com.meowl.was2up.appointment.data.AppointmentPhase
+import com.meowl.was2up.appointment.data.ConfirmedStation
 import com.meowl.was2up.appointment.data.Participant
 import com.meowl.was2up.appointment.data.SaveRecommendationsRequest
 import com.meowl.was2up.appointment.data.SavedRecommendation
@@ -66,6 +67,20 @@ class RecommendationViewModelTest {
             )
             return current
         }
+
+        var confirmError: Throwable? = null
+
+        override suspend fun confirmPlace(id: Long, rank: Int): AppointmentDetail {
+            confirmError?.let { throw it }
+            val station = current.recommendations.first { it.rank == rank }
+            current = current.copy(confirmedStation = ConfirmedStation(station.stationName, station.stationLat, station.stationLng))
+            return current
+        }
+
+        override suspend fun clearPlace(id: Long): AppointmentDetail {
+            current = current.copy(confirmedStation = null)
+            return current
+        }
     }
 
     private val places = object : PlaceSearchClient {
@@ -106,6 +121,53 @@ class RecommendationViewModelTest {
         val gateway = Gateway(appointment(recs = listOf(saved(1, "첫째역"))), loadError = IOException("offline"))
         val viewModel = vm(gateway)
         assertEquals(AppError.Kind.NETWORK, (viewModel.uiState.value as RecommendationUiState.Failed).error.kind)
+    }
+
+    @Test
+    fun `주선자는 역을 약속 장소로 정하고 해제할 수 있다`() {
+        val gateway = Gateway(appointment(recs = listOf(saved(1, "첫째역"), saved(2, "둘째역"))))
+        val viewModel = vm(gateway)
+        assertTrue((viewModel.uiState.value as RecommendationUiState.Result).isHost)
+
+        viewModel.confirmPlace(2)
+        assertEquals("둘째역", (viewModel.uiState.value as RecommendationUiState.Result).confirmedStation)
+
+        viewModel.clearPlace()
+        assertEquals(null, (viewModel.uiState.value as RecommendationUiState.Result).confirmedStation)
+    }
+
+    @Test
+    fun `이미 정해진 장소가 있으면 결과에 그대로 보인다`() {
+        val detail = appointment(recs = listOf(saved(1, "첫째역"))).copy(confirmedStation = ConfirmedStation("첫째역", 37.5, 127.0))
+        val state = vm(Gateway(detail)).uiState.value as RecommendationUiState.Result
+        assertEquals("첫째역", state.confirmedStation)
+    }
+
+    @Test
+    fun `주선자가 아니면 장소를 정할 수 없다`() {
+        val gateway = Gateway(appointment(recs = listOf(saved(1, "첫째역"))).copy(hostId = 99))
+        val viewModel = vm(gateway)
+
+        viewModel.confirmPlace(1)
+
+        val state = viewModel.uiState.value as RecommendationUiState.Result
+        assertTrue(!state.isHost)
+        assertEquals(null, state.confirmedStation)
+    }
+
+    @Test
+    fun `장소 정하기가 실패하면 이전 상태를 두고 오류를 알린다`() {
+        val gateway = Gateway(appointment(recs = listOf(saved(1, "첫째역")))).apply { confirmError = IOException("offline") }
+        val viewModel = vm(gateway)
+
+        viewModel.confirmPlace(1)
+
+        val state = viewModel.uiState.value as RecommendationUiState.Result
+        assertEquals(null, state.confirmedStation)
+        assertEquals(AppError.Kind.NETWORK, state.placeError?.kind)
+
+        viewModel.dismissPlaceError()
+        assertEquals(null, (viewModel.uiState.value as RecommendationUiState.Result).placeError)
     }
 
     @Test

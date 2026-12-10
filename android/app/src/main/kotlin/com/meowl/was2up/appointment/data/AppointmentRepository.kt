@@ -26,9 +26,15 @@ class AppointmentRepository @Inject constructor(
 
     suspend fun cancel(id: Long) = apiCall { api.cancel(id) }
 
+    suspend fun join(code: String) = apiCall { api.join(JoinRequest(code)) }
+
     suspend fun invite(id: Long, userId: Long) = apiCall { api.invite(id, InviteRequest(userId)) }
 
     suspend fun removeParticipant(id: Long, userId: Long) = apiCall { api.removeParticipant(id, userId) }
+
+    suspend fun confirmPlace(id: Long, rank: Int) = apiCall { api.confirmPlace(id, ConfirmPlaceRequest(rank)) }
+
+    suspend fun clearPlace(id: Long) = apiCall { api.clearPlace(id) }
 
     suspend fun updateMine(id: Long, request: UpdateMyParticipationRequest) = apiCall { api.updateMine(id, request) }
 

@@ -1,6 +1,12 @@
 package com.meowl.was2up.recommendation.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -16,16 +22,32 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.BottomSheetScaffold
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberBottomSheetScaffoldState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import com.meowl.was2up.common.ui.verticalScrollbar
+import androidx.compose.ui.res.painterResource
+import com.meowl.was2up.common.ui.StickerCard
+import com.meowl.was2up.common.ui.toErrorState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.rememberCoroutineScope
@@ -64,7 +86,15 @@ fun RecommendationScreen(
     viewModel: RecommendationViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    RecommendationContent(state = state, onBack = onBack, onRetry = viewModel::load, onRerun = viewModel::rerun)
+    RecommendationContent(
+        state = state,
+        onBack = onBack,
+        onRetry = viewModel::load,
+        onRerun = viewModel::rerun,
+        onConfirm = viewModel::confirmPlace,
+        onClearPlace = viewModel::clearPlace,
+        onDismissPlaceError = viewModel::dismissPlaceError,
+    )
 }
 
 @Composable
@@ -73,9 +103,22 @@ fun RecommendationContent(
     onBack: () -> Unit,
     onRetry: () -> Unit,
     onRerun: () -> Unit,
+    onConfirm: (Int) -> Unit = {},
+    onClearPlace: () -> Unit = {},
+    onDismissPlaceError: () -> Unit = {},
 ) {
+    val snackbar = remember { SnackbarHostState() }
+    val placeError = (state as? RecommendationUiState.Result)?.placeError
+    val placeErrorText = placeError?.let { stringResource(it.toErrorState().messageRes) }
+    LaunchedEffect(placeError) {
+        if (placeErrorText != null) {
+            snackbar.showSnackbar(placeErrorText)
+            onDismissPlaceError()
+        }
+    }
     Scaffold(
         topBar = { Was2upTopBar(title = stringResource(R.string.recommendation_title), onBack = onBack) },
+        snackbarHost = { SnackbarHost(snackbar) },
     ) { innerPadding ->
         val modifier = Modifier.padding(innerPadding)
         when (state) {
@@ -87,7 +130,7 @@ fun RecommendationContent(
                 modifier = modifier,
                 action = { RerunButton(onRerun) },
             )
-            is RecommendationUiState.Result -> ResultContent(state, onRerun, modifier)
+            is RecommendationUiState.Result -> ResultContent(state, onRerun, onConfirm, onClearPlace, modifier)
         }
     }
 }
@@ -102,56 +145,144 @@ private fun notEnoughMessage(state: RecommendationUiState.NotEnoughStartPoints):
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ResultContent(state: RecommendationUiState.Result, onRerun: () -> Unit, modifier: Modifier) {
+private fun ResultContent(
+    state: RecommendationUiState.Result,
+    onRerun: () -> Unit,
+    onConfirm: (Int) -> Unit,
+    onClearPlace: () -> Unit,
+    modifier: Modifier,
+) {
     val stations = state.stations
     var selectedRank by rememberSaveable { mutableIntStateOf(stations.firstOrNull()?.rank ?: 1) }
+    // 지도 핀이나 목록에서 고른 음식점. 역을 바꾸면 해제한다.
+    var selectedRestaurant by rememberSaveable { mutableStateOf<Int?>(null) }
+    val selectedStation = stations.firstOrNull { it.rank == selectedRank }
+    val restaurantPins = selectedStation?.restaurants.orEmpty().mapIndexedNotNull { index, r ->
+        val lat = r.lat
+        val lng = r.lng
+        if (lat != null && lng != null) RestaurantPin(index, r.name, lat, lng) else null
+    }
+    val noNickname = stringResource(R.string.appointment_no_nickname)
+    val startPins = state.starts.map {
+        val name = it.nickname ?: noNickname
+        StartPin(
+            label = name,
+            lat = it.lat,
+            lng = it.lng,
+        )
+    }
+    val selectedRestaurantInfo = selectedStation?.restaurants?.getOrNull(selectedRestaurant ?: -1)
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
     val pins = stations.map {
         StationPin(
             rank = it.rank,
-            label = stringResource(R.string.recommendation_rank_station, it.rank, it.stationName),
+            label = stringResource(R.string.recommendation_rank_station, it.rank, it.stationName).let { text ->
+                if (it.stationName == state.confirmedStation) stringResource(R.string.recommendation_pin_confirmed, text) else text
+            },
             lat = it.stationLat,
             lng = it.stationLng,
         )
     }
 
-    BottomSheetScaffold(
-        scaffoldState = rememberBottomSheetScaffoldState(),
-        sheetPeekHeight = Dimens.RankSheetPeekHeight,
-        modifier = modifier,
-        sheetContent = {
-            RankSheet(
-                state = state,
-                selectedRank = selectedRank,
-                onSelect = { selectedRank = it },
-                onRerun = onRerun,
-                listState = listState,
+    // 지도와 순위 목록을 위아래로 나눠 한 화면에 같이 보인다. 가운데 손잡이를 끌어 비율을 바꾼다.
+    BoxWithConstraints(modifier.fillMaxSize()) {
+        val totalHeightPx = with(LocalDensity.current) { maxHeight.toPx() }
+        var mapFraction by rememberSaveable { mutableFloatStateOf(DEFAULT_MAP_FRACTION) }
+        Column(Modifier.fillMaxSize()) {
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .weight(mapFraction),
+            ) {
+                StationMap(
+                    pins = pins,
+                    selectedRank = selectedRank,
+                    onPinClick = { rank ->
+                        selectedRank = rank
+                        selectedRestaurant = null
+                        val index = stations.indexOfFirst { it.rank == rank }
+                        if (index >= 0) scope.launch { listState.animateScrollToItem(index + 1) }
+                    },
+                    restaurants = restaurantPins,
+                    selectedRestaurant = selectedRestaurant,
+                    onRestaurantClick = { selectedRestaurant = it },
+                    starts = startPins,
+                    modifier = Modifier.fillMaxSize(),
+                )
+                selectedRestaurantInfo?.let {
+                    RestaurantInfoCard(
+                        restaurant = it,
+                        onClose = { selectedRestaurant = null },
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .padding(Dimens.SpacingSm),
+                    )
+                }
+            }
+            SplitHandle(
+                onDrag = { dy -> mapFraction = (mapFraction + dy / totalHeightPx).coerceIn(MIN_MAP_FRACTION, MAX_MAP_FRACTION) },
             )
-        },
-    ) { sheetPadding ->
-        StationMap(
-            pins = pins,
-            selectedRank = selectedRank,
-            onPinClick = { rank ->
-                selectedRank = rank
-                val index = stations.indexOfFirst { it.rank == rank }
-                if (index >= 0) scope.launch { listState.animateScrollToItem(index + 1) }
-            },
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(sheetPadding),
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .weight(1f - mapFraction),
+            ) {
+                RankSheet(
+                    state = state,
+                    selectedRank = selectedRank,
+                    onSelect = {
+                        selectedRank = it
+                        selectedRestaurant = null
+                    },
+                    selectedRestaurant = selectedRestaurant,
+                    onSelectRestaurant = { selectedRestaurant = if (selectedRestaurant == it) null else it },
+                    onConfirm = onConfirm,
+                    onClearPlace = onClearPlace,
+                    onRerun = onRerun,
+                    listState = listState,
+                )
+            }
+        }
+    }
+}
+
+/** 지도와 목록 사이의 손잡이. 위아래로 끌면 두 영역의 크기가 바뀐다. */
+@Composable
+private fun SplitHandle(onDrag: (Float) -> Unit) {
+    val description = stringResource(R.string.recommendation_resize_handle)
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .height(Dimens.SplitHandleHeight)
+            .background(MaterialTheme.colorScheme.surface)
+            .draggable(orientation = Orientation.Vertical, state = rememberDraggableState(onDrag))
+            .semantics { contentDescription = description },
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            Modifier
+                .size(width = Dimens.SplitHandleWidth, height = Dimens.SplitHandleThickness)
+                .background(MaterialTheme.colorScheme.outline, CircleShape),
         )
     }
 }
+
+/** 처음에는 지도가 위쪽 절반, 목록이 아래쪽 절반이다. */
+private const val DEFAULT_MAP_FRACTION = 0.5f
+private const val MIN_MAP_FRACTION = 0.2f
+private const val MAX_MAP_FRACTION = 0.75f
 
 @Composable
 private fun RankSheet(
     state: RecommendationUiState.Result,
     selectedRank: Int,
     onSelect: (Int) -> Unit,
+    selectedRestaurant: Int?,
+    onSelectRestaurant: (Int) -> Unit,
+    onConfirm: (Int) -> Unit,
+    onClearPlace: () -> Unit,
     onRerun: () -> Unit,
     listState: LazyListState,
 ) {
@@ -159,6 +290,9 @@ private fun RankSheet(
         state = listState,
         contentPadding = PaddingValues(start = Dimens.ScreenPadding, end = Dimens.ScreenPadding, bottom = Dimens.SpacingLg),
         verticalArrangement = Arrangement.spacedBy(Dimens.SpacingSm),
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScrollbar(listState),
     ) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(Dimens.SpacingXs)) {
@@ -173,7 +307,18 @@ private fun RankSheet(
             }
         }
         items(state.stations, key = { it.rank }) { station ->
-            StationRow(station, isSelected = station.rank == selectedRank, onClick = { onSelect(station.rank) })
+            StationRow(
+                station = station,
+                isSelected = station.rank == selectedRank,
+                onClick = { onSelect(station.rank) },
+                isConfirmed = station.stationName == state.confirmedStation,
+                canDecide = state.isHost,
+                isConfirming = state.isConfirming,
+                selectedRestaurant = selectedRestaurant,
+                onSelectRestaurant = onSelectRestaurant,
+                onConfirm = { onConfirm(station.rank) },
+                onClearPlace = onClearPlace,
+            )
         }
         item { RerunButton(onRerun, Modifier.fillMaxWidth()) }
     }
@@ -181,7 +326,18 @@ private fun RankSheet(
 
 /** 순위 한 줄. 고른 역은 강조하고 근처 음식점을 펼쳐 보인다. */
 @Composable
-private fun StationRow(station: SavedRecommendation, isSelected: Boolean, onClick: () -> Unit) {
+private fun StationRow(
+    station: SavedRecommendation,
+    isSelected: Boolean,
+    onClick: () -> Unit,
+    isConfirmed: Boolean,
+    canDecide: Boolean,
+    isConfirming: Boolean,
+    selectedRestaurant: Int?,
+    onSelectRestaurant: (Int) -> Unit,
+    onConfirm: () -> Unit,
+    onClearPlace: () -> Unit,
+) {
     val colors = MaterialTheme.colorScheme
     Surface(
         shape = MaterialTheme.shapes.medium,
@@ -196,13 +352,23 @@ private fun StationRow(station: SavedRecommendation, isSelected: Boolean, onClic
                 RankBadge(station.rank, isSelected)
                 Column(Modifier.weight(1f)) {
                     Text(station.stationName, style = MaterialTheme.typography.titleMedium)
+                    if (isConfirmed) {
+                        Text(
+                            stringResource(R.string.recommendation_confirmed),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = colors.tertiary,
+                        )
+                    }
                     Text(
                         stringResource(R.string.recommendation_distance, station.maxDistanceM / 1000.0, station.gapM / 1000.0),
                         style = MaterialTheme.typography.bodySmall,
                     )
                 }
             }
-            if (isSelected) RestaurantList(station.restaurants)
+            if (isSelected) {
+                PlaceDecision(isConfirmed, canDecide, isConfirming, onConfirm, onClearPlace)
+                RestaurantList(station.restaurants, selectedRestaurant, onSelectRestaurant)
+            }
         }
     }
 }
@@ -222,8 +388,45 @@ private fun RankBadge(rank: Int, isSelected: Boolean) {
     }
 }
 
+/** 주선자는 이 역을 약속 장소로 정하거나 해제한다. 다른 참여자에게는 아무것도 보이지 않는다. */
 @Composable
-private fun RestaurantList(restaurants: List<SavedRestaurant>) {
+private fun PlaceDecision(
+    isConfirmed: Boolean,
+    canDecide: Boolean,
+    isConfirming: Boolean,
+    onConfirm: () -> Unit,
+    onClearPlace: () -> Unit,
+) {
+    if (!canDecide) return
+    if (isConfirmed) {
+        OutlinedButton(
+            onClick = onClearPlace,
+            enabled = !isConfirming,
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = Dimens.MinTouchTarget),
+        ) {
+            Text(stringResource(R.string.recommendation_unconfirm))
+        }
+    } else {
+        Button(
+            onClick = onConfirm,
+            enabled = !isConfirming,
+            colors = ButtonDefaults.buttonColors(
+                containerColor = MaterialTheme.colorScheme.tertiary,
+                contentColor = MaterialTheme.colorScheme.onTertiary,
+            ),
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = Dimens.MinTouchTarget),
+        ) {
+            Text(stringResource(R.string.recommendation_confirm))
+        }
+    }
+}
+
+@Composable
+private fun RestaurantList(restaurants: List<SavedRestaurant>, selectedIndex: Int?, onSelect: (Int) -> Unit) {
     if (restaurants.isEmpty()) {
         Text(stringResource(R.string.recommendation_no_restaurants), style = MaterialTheme.typography.bodyMedium)
         return
@@ -236,16 +439,51 @@ private fun RestaurantList(restaurants: List<SavedRestaurant>) {
         )
         restaurants.forEachIndexed { index, restaurant ->
             if (index > 0) HorizontalDivider()
+            val isSelected = index == selectedIndex
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .heightIn(min = Dimens.MinTouchTarget),
+                    .heightIn(min = Dimens.MinTouchTarget)
+                    .selectable(selected = isSelected, onClick = { onSelect(index) }, role = Role.Button),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Dimens.SpacingSm),
             ) {
-                Text(restaurant.name, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                Text(
+                    restaurant.name,
+                    style = if (isSelected) MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.weight(1f),
+                )
                 restaurant.category.substringAfterLast(CATEGORY_SEPARATOR).trim().takeIf { it.isNotEmpty() }?.let {
                     Text(it, style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        }
+    }
+}
+
+/** 지도에서 고른 음식점의 이름·분류·주소와 카카오맵 링크. 리뷰와 평점은 카카오맵에서 본다. 지도를 덜 가리게 작게 둔다. */
+@Composable
+private fun RestaurantInfoCard(restaurant: SavedRestaurant, onClose: () -> Unit, modifier: Modifier = Modifier) {
+    val uriHandler = LocalUriHandler.current
+    val category = restaurant.category.substringAfterLast(CATEGORY_SEPARATOR).trim()
+    val detail = listOf(category, restaurant.address.trim()).filter { it.isNotEmpty() }.joinToString(stringResource(R.string.common_separator))
+    StickerCard(modifier.fillMaxWidth()) {
+        Column(Modifier.padding(start = Dimens.SpacingMd, top = Dimens.SpacingXs, end = Dimens.SpacingXs, bottom = Dimens.SpacingXs)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(restaurant.name, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                IconButton(onClick = onClose, modifier = Modifier.size(Dimens.MinTouchTarget)) {
+                    Icon(painterResource(R.drawable.ic_close), contentDescription = stringResource(R.string.common_close))
+                }
+            }
+            if (detail.isNotEmpty()) {
+                Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            if (restaurant.placeUrl.isNotBlank()) {
+                TextButton(
+                    onClick = { runCatching { uriHandler.openUri(restaurant.placeUrl) } },
+                    modifier = Modifier.heightIn(min = Dimens.MinTouchTarget),
+                ) {
+                    Text(stringResource(R.string.recommendation_open_in_kakao_map))
                 }
             }
         }
