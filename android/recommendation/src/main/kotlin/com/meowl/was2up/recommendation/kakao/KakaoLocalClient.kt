@@ -60,7 +60,17 @@ class KakaoLocalClient(
         val res = request<KakaoPlaceResponse>(url)
         return FoodSearchResult(
             totalCount = res.meta.totalCount,
-            restaurants = res.documents.map { Restaurant(it.placeName, it.categoryName) },
+            restaurants = res.documents.map {
+                val lat = it.y.toDoubleOrNull()
+                val lng = it.x.toDoubleOrNull()
+                Restaurant(
+                    name = it.placeName,
+                    category = it.categoryName,
+                    location = if (lat != null && lng != null) LatLng(lat, lng) else null,
+                    address = it.roadAddressName.ifBlank { it.addressName },
+                    placeUrl = it.placeUrl,
+                )
+            },
         )
     }
 

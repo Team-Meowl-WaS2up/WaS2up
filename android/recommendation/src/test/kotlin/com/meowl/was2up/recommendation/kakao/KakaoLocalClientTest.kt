@@ -51,6 +51,29 @@ class KakaoLocalClientTest {
     }
 
     @Test
+    fun 음식점의_위치와_주소와_장소_링크도_돌려준다() {
+        val body = """{"meta":{"total_count":1},"documents":[
+            {"place_name":"스시집","category_name":"음식점 > 일식","address_name":"서울 은평구 수색동 1","road_address_name":"서울 은평구 수색로 256","place_url":"http://place.map.kakao.com/123","x":"126.8956","y":"37.5808"}]}"""
+        val t = FakeTransport { HttpResponse(200, body) }
+        val r = runBlocking { client(t).searchRestaurants(LatLng(37.5, 127.0), 500, "초밥") }.restaurants.single()
+
+        assertEquals(LatLng(37.5808, 126.8956), r.location)
+        assertEquals("서울 은평구 수색로 256", r.address)
+        assertEquals("http://place.map.kakao.com/123", r.placeUrl)
+    }
+
+    @Test
+    fun 음식점의_도로명_주소가_없으면_지번_주소를_쓰고_좌표가_깨지면_위치는_없다() {
+        val body = """{"meta":{"total_count":1},"documents":[
+            {"place_name":"스시집","category_name":"","address_name":"서울 은평구 수색동 1","road_address_name":"","x":"","y":"abc"}]}"""
+        val t = FakeTransport { HttpResponse(200, body) }
+        val r = runBlocking { client(t).searchRestaurants(LatLng(37.5, 127.0), 500, "초밥") }.restaurants.single()
+
+        assertEquals(null, r.location)
+        assertEquals("서울 은평구 수색동 1", r.address)
+    }
+
+    @Test
     fun 음식점_검색은_FD6과_키워드를_보내고_전체_일치_수를_돌려준다() {
         val body = """{"meta":{"total_count":37},"documents":[
             {"place_name":"스시집","category_name":"음식점 > 일식 > 초밥","address_name":"","x":"127.0","y":"37.5"}]}"""

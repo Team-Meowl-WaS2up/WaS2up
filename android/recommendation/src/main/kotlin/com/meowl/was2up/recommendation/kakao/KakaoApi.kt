@@ -46,6 +46,7 @@ internal data class KakaoPlaceDoc(
     @SerialName("category_name") val categoryName: String = "",
     @SerialName("address_name") val addressName: String = "",
     @SerialName("road_address_name") val roadAddressName: String = "",
+    @SerialName("place_url") val placeUrl: String = "",
     val x: String = "",
     val y: String = "",
 )
