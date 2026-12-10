@@ -36,4 +36,15 @@ class CountdownTest {
         assertTrue(hasStarted(now.minusSeconds(5), now))
         assertFalse(hasStarted(now.plusSeconds(1), now))
     }
+
+    @Test
+    fun 남은_시간을_일_시_분_초로_나눈다() {
+        val startsAt = now.plusSeconds(4 * 86_400L + 1 * 3_600 + 30 * 60 + 12)
+        assertEquals(Remaining(days = 4, hours = 1, minutes = 30, seconds = 12), remainingUntil(startsAt, now))
+    }
+
+    @Test
+    fun 지난_약속의_남은_시간은_0이다() {
+        assertEquals(Remaining(0, 0, 0, 0), remainingUntil(now.minusSeconds(90), now))
+    }
 }

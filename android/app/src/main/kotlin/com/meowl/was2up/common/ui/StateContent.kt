@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
@@ -21,6 +22,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import com.meowl.was2up.R
+import com.meowl.was2up.common.ui.forest.LocalForestSky
 import com.meowl.was2up.common.ui.theme.Dimens
 import com.meowl.was2up.common.ui.theme.Was2upTheme
 
@@ -106,6 +108,7 @@ private fun CenteredMessage(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
+    val onForest = LocalForestSky.current != null
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -113,7 +116,18 @@ private fun CenteredMessage(
         verticalArrangement = Arrangement.spacedBy(Dimens.SpacingMd, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        content()
+        if (onForest) {
+            // 하늘 위에 바로 쓰면 밤에 안 읽혀서 카드에 담는다.
+            StickerCard(Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(Dimens.SpacingLg),
+                    verticalArrangement = Arrangement.spacedBy(Dimens.SpacingMd),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) { content() }
+            }
+        } else {
+            content()
+        }
     }
 }
 

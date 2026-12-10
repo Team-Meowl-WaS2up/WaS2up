@@ -186,7 +186,7 @@ Create one and invite your friends.</string>
     <string name="main_countdown_started">Started</string>
     <string name="main_create">Create a meetup</string>
     <string name="main_see_all">See my meetups</string>
-    <string name="main_mascot_description">Waddling owl mascot</string>
+    <string name="main_mascot_description">%1$s waddling. Tap to switch to the next friend</string>
     <string name="recommendation_start">%1$s</string>
     <string name="common_home">Home</string>
     <string name="recommendation_meet_here">Meet here</string>
@@ -195,4 +195,20 @@ Create one and invite your friends.</string>
     <string name="recommendation_pin_meeting">%1$s (meeting spot)</string>
     <string name="appointment_confirmed_restaurant">Restaurant: %1$s</string>
     <string name="recommendation_place_unknown">Couldn\'t find this place\'s name. Check it on Kakao Map.</string>
+
+    <!-- 마을 친구와 숲 화면 -->
+    <string name="friend_cat">Mallang</string>
+    <string name="friend_owl">Kkumppeok</string>
+    <string name="friend_squirrel">Doto</string>
+    <string name="friend_dog">Hehe</string>
+    <string name="friend_frog">Gaegol</string>
+    <string name="friend_bear">Neugeut</string>
+    <string name="friend_duck">Neopjuk</string>
+    <string name="friend_pig">Kkulttuk</string>
+    <string name="friend_mushroom">Songi</string>
+    <string name="friend_picker_open">Choose a friend</string>
+    <string name="friend_picker_title">Pick your village friend</string>
+    <string name="friend_picker_close">Close</string>
+    <string name="appointment_create_speech">What are you planning? Set a name and time, then invite your friends.</string>
+    <string name="main_countdown_remaining">%1$dd %2$02d:%3$02d:%4$02d</string>
 </resources>
