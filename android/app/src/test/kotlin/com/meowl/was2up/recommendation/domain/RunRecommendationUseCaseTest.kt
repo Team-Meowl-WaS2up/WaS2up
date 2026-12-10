@@ -2,6 +2,7 @@ package com.meowl.was2up.recommendation.domain
 
 import com.meowl.was2up.appointment.data.AppointmentDetail
 import com.meowl.was2up.appointment.data.AppointmentPhase
+import com.meowl.was2up.appointment.domain.MeetingPlace
 import com.meowl.was2up.appointment.data.Participant
 import com.meowl.was2up.appointment.data.SaveRecommendationsRequest
 import com.meowl.was2up.appointment.data.StartPoint
@@ -36,6 +37,14 @@ class RunRecommendationUseCaseTest {
         keywords = keywords.toList(),
     )
 
+    /** 서버가 출발지를 비운 참여자에게 집 근처 좌표를 채워 준 모습. */
+    private fun homeFilled(id: Long, name: String, near: LatLng) = Participant(
+        userId = id,
+        nickname = name,
+        isHost = id == 1L,
+        start = StartPoint(label = null, address = null, lat = near.lat, lng = near.lng, fromHome = true),
+    )
+
     private fun appointment(vararg participants: Participant) = AppointmentDetail(
         id = 10, title = "저녁", startsAt = Instant.parse("2026-12-20T09:00:00Z"),
         status = AppointmentPhase.UPCOMING, hostId = 1, participants = participants.toList(),
@@ -57,6 +66,16 @@ class RunRecommendationUseCaseTest {
             saved = request
             return appointment
         }
+
+        override suspend fun confirmPlace(id: Long, rank: Int) = appointment
+
+        override suspend fun clearPlace(id: Long) = appointment
+
+        override suspend fun confirmRestaurant(id: Long, place: MeetingPlace) = appointment
+
+        override suspend fun clearRestaurant(id: Long) = appointment
+
+        override suspend fun lookupPlace(poiId: String, lat: Double, lng: Double): MeetingPlace? = null
     }
 
     private class FakePlaces(
@@ -69,7 +88,7 @@ class RunRecommendationUseCaseTest {
 
         override suspend fun searchRestaurants(center: LatLng, radiusM: Int, keyword: String): FoodSearchResult {
             foodKeywords += keyword
-            val list = List(restaurantsPerKeyword) { Restaurant("$keyword-$it", "음식점 > $keyword") }
+            val list = List(restaurantsPerKeyword) { Restaurant("$keyword-$it", "음식점 > $keyword", LatLng(37.5 + it * 0.001, 127.0), "서울 $keyword", "http://place.map.kakao.com/$it") }
             return FoodSearchResult(restaurantsPerKeyword, list)
         }
     }
@@ -112,6 +131,47 @@ class RunRecommendationUseCaseTest {
         val saved = run(gateway, FakePlaces(listOf(mid))) as RunRecommendationResult.Saved
         assertTrue(saved.starts.first { it.userId == 1L }.fromHome)
         assertEquals(west, saved.starts.first { it.userId == 1L }.location)
+    }
+
+    @Test
+    fun `서버가 채워 준 다른 참여자의 집 근처 좌표도 계산에 쓴다`() {
+        val gateway = FakeGateway(
+            appointment(participant(1, "은송", west), homeFilled(2, "서영", east)),
+            MyProfile(1, null),
+        )
+        val saved = run(gateway, FakePlaces(listOf(mid))) as RunRecommendationResult.Saved
+
+        val other = saved.starts.first { it.userId == 2L }
+        assertEquals(east, other.location)
+        assertTrue(other.fromHome)
+    }
+
+    @Test
+    fun `내 출발지가 서버가 채운 집 근처 좌표면 정확한 내 집 좌표를 쓴다`() {
+        val rounded = LatLng(37.5, 126.9)
+        val exactHome = LatLng(37.50432, 126.90178)
+        val gateway = FakeGateway(
+            appointment(homeFilled(1, "은송", rounded), participant(2, "서영", east)),
+            MyProfile(1, exactHome),
+        )
+        val saved = run(gateway, FakePlaces(listOf(mid))) as RunRecommendationResult.Saved
+
+        assertEquals(exactHome, saved.starts.first { it.userId == 1L }.location)
+    }
+
+    @Test
+    fun `음식점의 위치와 주소와 링크도 서버에 저장한다`() {
+        val gateway = FakeGateway(
+            appointment(participant(1, "은송", west, "초밥"), participant(2, "서영", east, "초밥")),
+            MyProfile(1, null),
+        )
+        run(gateway, FakePlaces(listOf(mid), restaurantsPerKeyword = 2))
+
+        val restaurant = gateway.saved!!.items.first().restaurants.first()
+        assertEquals(37.5, restaurant.lat!!, 1e-9)
+        assertEquals(127.0, restaurant.lng!!, 1e-9)
+        assertEquals("서울 초밥", restaurant.address)
+        assertTrue(restaurant.placeUrl.startsWith("http://place.map.kakao.com/"))
     }
 
     @Test

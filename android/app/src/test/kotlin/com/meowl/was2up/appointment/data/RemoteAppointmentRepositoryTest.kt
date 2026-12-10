@@ -64,7 +64,17 @@ class RemoteAppointmentRepositoryTest {
 
         override suspend fun delete(id: Long) = TODO()
 
+        override suspend fun join(request: JoinRequest) = TODO()
+
         override suspend fun invite(id: Long, request: InviteRequest) = TODO()
+
+        override suspend fun confirmPlace(id: Long, request: ConfirmPlaceRequest) = TODO()
+
+        override suspend fun clearPlace(id: Long) = TODO()
+
+        override suspend fun confirmRestaurant(id: Long, request: ConfirmedRestaurant) = TODO()
+
+        override suspend fun clearRestaurant(id: Long) = TODO()
 
         override suspend fun removeParticipant(id: Long, userId: Long) = TODO()
 

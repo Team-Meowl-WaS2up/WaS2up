@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ListItem
@@ -27,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.meowl.was2up.R
+import com.meowl.was2up.common.ui.anyLanguageKeyboard
 import com.meowl.was2up.common.ui.StateContent
 import com.meowl.was2up.common.ui.UiState
 import com.meowl.was2up.common.ui.theme.Dimens
@@ -72,7 +72,7 @@ fun AddressSearchContent(
             label = { Text(stringResource(R.string.address_search_label)) },
             placeholder = { Text(stringResource(R.string.address_search_placeholder)) },
             singleLine = true,
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            keyboardOptions = anyLanguageKeyboard(ImeAction.Search),
             modifier = Modifier.fillMaxWidth(),
         )
         Box(

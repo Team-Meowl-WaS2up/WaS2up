@@ -52,6 +52,8 @@ class InviteViewModelTest {
             return found
         }
 
+        override suspend fun joinByCode(code: String): Long = error("not used")
+
         override suspend fun invite(appointmentId: Long, userId: Long): AppointmentDetail {
             failure?.let { throw it }
             invited += userId

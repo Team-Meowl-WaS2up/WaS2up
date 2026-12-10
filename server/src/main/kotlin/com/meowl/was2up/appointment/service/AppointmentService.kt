@@ -3,6 +3,9 @@ package com.meowl.was2up.appointment.service
 import com.meowl.was2up.appointment.dto.AppointmentDetailResponse
 import com.meowl.was2up.appointment.dto.AppointmentSummaryResponse
 import com.meowl.was2up.appointment.dto.CreateAppointmentRequest
+import com.meowl.was2up.appointment.dto.ConfirmRestaurantRequest
+import com.meowl.was2up.appointment.dto.ConfirmedRestaurantResponse
+import com.meowl.was2up.appointment.dto.ConfirmedStationResponse
 import com.meowl.was2up.appointment.dto.ParticipantResponse
 import com.meowl.was2up.appointment.dto.RecommendationResponse
 import com.meowl.was2up.appointment.dto.RestaurantResponse
@@ -127,6 +130,77 @@ class AppointmentService(
         return toDetail(appointment)
     }
 
+    /** 주선자가 추천 결과 중 [rank]위 역을 약속 장소로 정한다. 다시 정하면 바뀌고, 진행 예정인 약속에서만 할 수 있다. */
+    @Transactional
+    fun confirmPlace(
+        userId: Long,
+        appointmentId: Long,
+        rank: Int,
+    ): AppointmentDetailResponse {
+        val appointment = requireHost(appointmentId, userId)
+        requireUpcoming(appointment)
+        val station =
+            recommendations.findByAppointmentIdOrderByRank(appointmentId).firstOrNull { it.rank == rank }
+                ?: throw ApiException(ErrorCode.RECOMMENDATION_NOT_FOUND)
+        appointment.confirmedStationName = station.stationName
+        appointment.confirmedStationLat = station.stationLat
+        appointment.confirmedStationLng = station.stationLng
+        appointments.saveAndFlush(appointment)
+        return toDetail(appointment)
+    }
+
+    /** 정한 약속 장소를 해제한다. 정해 둔 게 없어도 오류가 아니다. */
+    @Transactional
+    fun clearPlace(
+        userId: Long,
+        appointmentId: Long,
+    ): AppointmentDetailResponse {
+        val appointment = requireHost(appointmentId, userId)
+        requireUpcoming(appointment)
+        appointment.clearConfirmedStation()
+        appointments.saveAndFlush(appointment)
+        return toDetail(appointment)
+    }
+
+    /** 주선자가 지도에서 고른 식당을 약속 식당으로 정한다. 추천 결과에 없어도 된다. 진행 예정인 약속에서만 할 수 있다. */
+    @Transactional
+    fun confirmRestaurant(
+        userId: Long,
+        appointmentId: Long,
+        request: ConfirmRestaurantRequest,
+    ): AppointmentDetailResponse {
+        val appointment = requireHost(appointmentId, userId)
+        requireUpcoming(appointment)
+        appointment.confirmedRestaurantName = request.name.trim()
+        appointment.confirmedRestaurantCategory = request.category?.trim()?.ifEmpty { null }
+        appointment.confirmedRestaurantAddress = request.address?.trim()?.ifEmpty { null }
+        appointment.confirmedRestaurantLat = request.lat
+        appointment.confirmedRestaurantLng = request.lng
+        appointment.confirmedRestaurantUrl = request.placeUrl?.trim()?.ifEmpty { null }
+        appointments.saveAndFlush(appointment)
+        return toDetail(appointment)
+    }
+
+    /** 정한 약속 식당을 해제한다. 정해 둔 게 없어도 오류가 아니다. */
+    @Transactional
+    fun clearRestaurant(
+        userId: Long,
+        appointmentId: Long,
+    ): AppointmentDetailResponse {
+        val appointment = requireHost(appointmentId, userId)
+        requireUpcoming(appointment)
+        appointment.clearConfirmedRestaurant()
+        appointments.saveAndFlush(appointment)
+        return toDetail(appointment)
+    }
+
+    private fun requireUpcoming(appointment: Appointment) {
+        requireNotCanceled(appointment)
+        if (AppointmentPhase.of(appointment.status, appointment.startsAt, now()) != AppointmentPhase.UPCOMING) {
+            throw ApiException(ErrorCode.APPOINTMENT_NOT_UPCOMING)
+        }
+    }
+
     /** 주선자만, 취소됐거나 시작 시각이 지난 약속만 삭제할 수 있다(FR-A-06). */
     @Transactional
     fun delete(
@@ -196,26 +270,63 @@ class AppointmentService(
             startsAt = appointment.startsAt,
             status = AppointmentPhase.of(appointment.status, appointment.startsAt, now()),
             hostId = hostId,
+            inviteCode = appointment.inviteCode,
             keywords = participantResponses.flatMap { it.keywords }.distinct().sorted(),
             participants = participantResponses,
+            confirmedStation = appointment.confirmedStation(),
+            confirmedRestaurant = appointment.confirmedRestaurant(),
             recommendations = recommendations.findByAppointmentIdOrderByRank(appointmentId).map { it.toResponse() },
         )
+    }
+
+    private fun Appointment.confirmedRestaurant(): ConfirmedRestaurantResponse? {
+        val name = confirmedRestaurantName ?: return null
+        val lat = confirmedRestaurantLat ?: return null
+        val lng = confirmedRestaurantLng ?: return null
+        return ConfirmedRestaurantResponse(
+            name = name,
+            category = confirmedRestaurantCategory.orEmpty(),
+            address = confirmedRestaurantAddress.orEmpty(),
+            lat = lat,
+            lng = lng,
+            placeUrl = confirmedRestaurantUrl.orEmpty(),
+        )
+    }
+
+    private fun Appointment.confirmedStation(): ConfirmedStationResponse? {
+        val name = confirmedStationName ?: return null
+        val lat = confirmedStationLat ?: return null
+        val lng = confirmedStationLng ?: return null
+        return ConfirmedStationResponse(name, lat, lng)
     }
 
     private fun Participant.toResponse(
         hostId: Long,
         keywords: List<String>,
     ): ParticipantResponse {
-        val lat = startLat
-        val lng = startLng
         return ParticipantResponse(
             userId = requireNotNull(user.id),
             nickname = user.nickname,
             isHost = user.id == hostId,
-            start = if (lat != null && lng != null) StartPointResponse(startLabel, startAddress, lat, lng) else null,
+            start = startResponse(),
             keywords = keywords,
         )
     }
+
+    /**
+     * 직접 입력한 출발지가 있으면 그대로, 없으면 집 좌표를 약 1km로 뭉뚱그려 대신 채운다(FR-R-01).
+     * 추천 계산은 앱이 하므로 다른 참여자의 위치가 기기에 전달돼야 하지만, 집의 정확한 좌표나 주소는 주지 않는다.
+     */
+    private fun Participant.startResponse(): StartPointResponse? {
+        val lat = startLat
+        val lng = startLng
+        if (lat != null && lng != null) return StartPointResponse(startLabel, startAddress, lat, lng)
+        val homeLat = user.homeLat ?: return null
+        val homeLng = user.homeLng ?: return null
+        return StartPointResponse(null, null, coarsen(homeLat), coarsen(homeLng), fromHome = true)
+    }
+
+    private fun coarsen(degrees: Double): Double = Math.round(degrees * HOME_GRID_PER_DEGREE) / HOME_GRID_PER_DEGREE
 
     private fun Recommendation.toResponse() =
         RecommendationResponse(
@@ -241,4 +352,9 @@ class AppointmentService(
         }
 
     private fun now(): Instant = Instant.now(clock)
+
+    private companion object {
+        /** 위·경도 0.01도(위도 기준 약 1.1km) 격자. 집 좌표를 이 단위로 반올림한다. */
+        const val HOME_GRID_PER_DEGREE = 100.0
+    }
 }

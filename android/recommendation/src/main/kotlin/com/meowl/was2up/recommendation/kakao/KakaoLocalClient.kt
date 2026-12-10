@@ -2,6 +2,7 @@ package com.meowl.was2up.recommendation.kakao
 
 import com.meowl.was2up.recommendation.FoodSearchResult
 import com.meowl.was2up.recommendation.LatLng
+import com.meowl.was2up.recommendation.PlaceLookupClient
 import com.meowl.was2up.recommendation.PlaceSearchClient
 import com.meowl.was2up.recommendation.PlaceSearchException
 import com.meowl.was2up.recommendation.Restaurant
@@ -23,7 +24,7 @@ class KakaoLocalClient(
     private val restApiKey: String,
     private val transport: HttpTransport = UrlConnectionTransport(),
     private val baseUrl: String = "https://dapi.kakao.com",
-) : PlaceSearchClient, AddressSearchClient {
+) : PlaceSearchClient, AddressSearchClient, PlaceLookupClient {
 
     private val json = Json { ignoreUnknownKeys = true; isLenient = true }
 
@@ -47,6 +48,31 @@ class KakaoLocalClient(
         return stations.take(wanted)
     }
 
+    override suspend fun findPlace(placeId: String, near: LatLng, radiusM: Int): Restaurant? {
+        if (placeId.isBlank()) return null
+        for (category in LOOKUP_CATEGORIES) {
+            val url = buildUrl(
+                "/v2/local/search/category.json",
+                "category_group_code" to category,
+                *near.toParams(),
+                "radius" to radiusM.coerceIn(0, MAX_RADIUS_M).toString(),
+                "sort" to "distance",
+                "size" to MAX_PAGE_SIZE.toString(),
+            )
+            val doc = request<KakaoPlaceResponse>(url).documents.firstOrNull { it.id == placeId } ?: continue
+            val lat = doc.y.toDoubleOrNull()
+            val lng = doc.x.toDoubleOrNull()
+            return Restaurant(
+                name = doc.placeName,
+                category = doc.categoryName,
+                location = if (lat != null && lng != null) LatLng(lat, lng) else null,
+                address = doc.roadAddressName.ifBlank { doc.addressName },
+                placeUrl = doc.placeUrl,
+            )
+        }
+        return null
+    }
+
     override suspend fun searchRestaurants(center: LatLng, radiusM: Int, keyword: String): FoodSearchResult {
         val url = buildUrl(
             "/v2/local/search/keyword.json",
@@ -60,7 +86,17 @@ class KakaoLocalClient(
         val res = request<KakaoPlaceResponse>(url)
         return FoodSearchResult(
             totalCount = res.meta.totalCount,
-            restaurants = res.documents.map { Restaurant(it.placeName, it.categoryName) },
+            restaurants = res.documents.map {
+                val lat = it.y.toDoubleOrNull()
+                val lng = it.x.toDoubleOrNull()
+                Restaurant(
+                    name = it.placeName,
+                    category = it.categoryName,
+                    location = if (lat != null && lng != null) LatLng(lat, lng) else null,
+                    address = it.roadAddressName.ifBlank { it.addressName },
+                    placeUrl = it.placeUrl,
+                )
+            },
         )
     }
 
@@ -134,6 +170,8 @@ class KakaoLocalClient(
         const val RESTAURANT_CODE = "FD6"
         const val MAX_RADIUS_M = 20_000
         const val MAX_PAGE_SIZE = 15
+        /** 지도에서 누른 가게를 찾을 때 뒤지는 분류: 음식점, 카페. */
+        val LOOKUP_CATEGORIES = listOf("FD6", "CE7")
         /** 카카오 검색은 페이지당 15개, 최대 3페이지. */
         const val MAX_PAGES = 3
     }

@@ -30,7 +30,10 @@ class UserSearchApiTest {
 
     private var nextKakaoId = 30000L
 
-    private fun user(nickname: String?) = users.saveAndFlush(User(kakaoId = nextKakaoId++, nickname = nickname))
+    private fun user(
+        nickname: String?,
+        email: String?,
+    ) = users.saveAndFlush(User(kakaoId = nextKakaoId++, nickname = nickname, email = email))
 
     private fun search(
         me: User,
@@ -38,94 +41,76 @@ class UserSearchApiTest {
     ): ResultActions =
         mockMvc.perform(
             get("/api/v1/users")
-                .param("nickname", query)
+                .param("email", query)
                 .header(HttpHeaders.AUTHORIZATION, "Bearer ${tokenProvider.issue(requireNotNull(me.id))}"),
         )
 
     @Test
-    fun `닉네임의 일부만 입력해도 찾고 id와 닉네임만 돌려준다`() {
-        val me = user("검색하는사람")
-        val target = user("보미")
+    fun `이메일이 같은 사용자를 찾고 id와 닉네임만 돌려준다`() {
+        val me = user("검색하는사람", "me@example.com")
+        val target = user("보미", "bomi@example.com")
 
-        search(me, "보")
+        search(me, "bomi@example.com")
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.length()").value(1))
             .andExpect(jsonPath("$[0].id").value(target.id))
             .andExpect(jsonPath("$[0].nickname").value("보미"))
+            .andExpect(jsonPath("$[0].email").doesNotExist())
             .andExpect(jsonPath("$[0].homeAddress").doesNotExist())
     }
 
     @Test
-    fun `영문 대소문자를 구분하지 않는다`() {
-        val me = user("검색하는사람")
-        user("MiMi")
+    fun `대소문자와 앞뒤 공백을 무시한다`() {
+        val me = user("나", "me@example.com")
+        val target = user("보미", "Bomi@Example.com")
 
-        search(me, "mim").andExpect(jsonPath("$.length()").value(1)).andExpect(jsonPath("$[0].nickname").value("MiMi"))
+        search(me, "  bomi@example.COM ")
+            .andExpect(jsonPath("$[0].id").value(target.id))
     }
 
     @Test
-    fun `검색어 앞뒤 공백은 무시한다`() {
-        val me = user("검색하는사람")
-        user("보미")
+    fun `이메일의 일부만으로는 찾지 않는다`() {
+        val me = user("나", "me@example.com")
+        user("보미", "bomi@example.com")
 
-        search(me, "  보미  ").andExpect(jsonPath("$.length()").value(1))
+        search(me, "bomi").andExpect(jsonPath("$.length()").value(0))
+    }
+
+    @Test
+    fun `닉네임이 같아도 이메일로 정확한 사람을 찾는다`() {
+        val me = user("나", "me@example.com")
+        user("미미", "a@example.com")
+        val second = user("미미", "b@example.com")
+
+        search(me, "b@example.com")
+            .andExpect(jsonPath("$.length()").value(1))
+            .andExpect(jsonPath("$[0].id").value(second.id))
     }
 
     @Test
     fun `본인은 결과에서 빠진다`() {
-        val me = user("미미")
+        val me = user("나", "me@example.com")
 
-        search(me, "미미").andExpect(status().isOk).andExpect(jsonPath("$.length()").value(0))
+        search(me, "me@example.com").andExpect(jsonPath("$.length()").value(0))
     }
 
     @Test
-    fun `닉네임이 아직 없는 사용자는 결과에 나오지 않는다`() {
-        val me = user("검색하는사람")
-        user(null)
+    fun `프로필을 입력하기 전인 사용자는 찾지 않는다`() {
+        val me = user("나", "me@example.com")
+        user(null, "new@example.com")
 
-        search(me, "사람").andExpect(jsonPath("$.length()").value(0))
+        search(me, "new@example.com").andExpect(jsonPath("$.length()").value(0))
     }
 
     @Test
-    fun `결과는 최대 20건이고 닉네임 순이다`() {
-        val me = user("검색하는사람")
-        (1..25).forEach { user("친구%02d".format(it)) }
+    fun `빈 이메일은 400이다`() {
+        val me = user("나", "me@example.com")
 
-        search(me, "친구")
-            .andExpect(jsonPath("$.length()").value(20))
-            .andExpect(jsonPath("$[0].nickname").value("친구01"))
-            .andExpect(jsonPath("$[19].nickname").value("친구20"))
+        search(me, "   ").andExpect(status().isBadRequest)
     }
 
     @Test
-    fun `퍼센트와 밑줄은 와일드카드가 아니라 글자로 찾는다`() {
-        val me = user("검색하는사람")
-        user("a%b")
-        user("axb")
-        user("a_b")
-
-        search(me, "%").andExpect(jsonPath("$.length()").value(1)).andExpect(jsonPath("$[0].nickname").value("a%b"))
-        search(me, "_").andExpect(jsonPath("$.length()").value(1)).andExpect(jsonPath("$[0].nickname").value("a_b"))
-    }
-
-    @Test
-    fun `검색어가 공백뿐이면 400이다`() {
-        search(user("미미"), "   ")
-            .andExpect(status().isBadRequest)
-            .andExpect(jsonPath("$.code").value("INVALID_REQUEST"))
-    }
-
-    @Test
-    fun `검색어 파라미터가 없으면 400이다`() {
-        val me = user("미미")
-
-        mockMvc.perform(get("/api/v1/users").header(HttpHeaders.AUTHORIZATION, "Bearer ${tokenProvider.issue(requireNotNull(me.id))}"))
-            .andExpect(status().isBadRequest)
-            .andExpect(jsonPath("$.code").value("INVALID_REQUEST"))
-    }
-
-    @Test
-    fun `로그인하지 않고 검색하면 401이다`() {
-        mockMvc.perform(get("/api/v1/users").param("nickname", "미미")).andExpect(status().isUnauthorized)
+    fun `로그인하지 않으면 401이다`() {
+        mockMvc.perform(get("/api/v1/users").param("email", "a@b.c")).andExpect(status().isUnauthorized)
     }
 }

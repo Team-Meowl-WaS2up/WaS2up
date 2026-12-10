@@ -307,4 +307,51 @@ class ParticipantApiTest {
     fun `로그인하지 않고 제거하면 401이다`() {
         mockMvc.perform(delete("/api/v1/appointments/1/participants/2")).andExpect(status().isUnauthorized)
     }
+
+    private fun joinByCode(
+        user: User,
+        code: String,
+    ): ResultActions =
+        mockMvc.perform(
+            post("/api/v1/appointments/join")
+                .header(HttpHeaders.AUTHORIZATION, bearer(user))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""{"code":"$code"}"""),
+        )
+
+    @Test
+    fun `초대 코드로 들어오면 참여자가 되고 같은 링크를 또 눌러도 성공한다`() {
+        val host = user("주선자")
+        val guest = user("손님")
+        val a = appointment(host)
+
+        joinByCode(guest, a.inviteCode)
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.id").value(a.id))
+            .andExpect(jsonPath("$.participants.length()").value(2))
+        joinByCode(guest, a.inviteCode)
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.participants.length()").value(2))
+    }
+
+    @Test
+    fun `없는 초대 코드는 404 INVITE_CODE_NOT_FOUND이다`() {
+        joinByCode(user("손님"), "nope").andExpect(status().isNotFound).andExpect(jsonPath("$.code").value("INVITE_CODE_NOT_FOUND"))
+    }
+
+    @Test
+    fun `취소된 약속에는 들어올 수 없다`() {
+        val a = appointment(user("주선자"), AppointmentStatus.CANCELED)
+
+        joinByCode(user("손님"), a.inviteCode).andExpect(status().isConflict).andExpect(jsonPath("$.code").value("APPOINTMENT_CANCELED"))
+    }
+
+    @Test
+    fun `상세 응답에 초대 코드가 들어 있다`() {
+        val host = user("주선자")
+        val a = appointment(host)
+
+        mockMvc.perform(get("/api/v1/appointments/${a.id}").header(HttpHeaders.AUTHORIZATION, bearer(host)))
+            .andExpect(jsonPath("$.inviteCode").value(a.inviteCode))
+    }
 }

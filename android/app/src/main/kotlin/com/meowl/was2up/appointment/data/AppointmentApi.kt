@@ -35,6 +35,10 @@ interface AppointmentApi {
     @DELETE("api/v1/appointments/{id}")
     suspend fun delete(@Path("id") id: Long)
 
+    /** 초대 링크의 코드로 약속에 들어온다. 이미 참여 중이어도 성공이다. */
+    @POST("api/v1/appointments/join")
+    suspend fun join(@Body request: JoinRequest): AppointmentDetail
+
     @POST("api/v1/appointments/{id}/participants")
     suspend fun invite(@Path("id") id: Long, @Body request: InviteRequest): AppointmentDetail
 
@@ -46,6 +50,19 @@ interface AppointmentApi {
     suspend fun updateMine(@Path("id") id: Long, @Body request: UpdateMyParticipationRequest): AppointmentDetail
 
     /** 앱이 계산한 상위 N개 추천을 저장한다. 기존 결과는 덮어쓴다. */
+    @PUT("api/v1/appointments/{id}/place")
+    suspend fun confirmPlace(@Path("id") id: Long, @Body request: ConfirmPlaceRequest): AppointmentDetail
+
+    @DELETE("api/v1/appointments/{id}/place")
+    suspend fun clearPlace(@Path("id") id: Long): AppointmentDetail
+
+    /** 지도에서 고른 식당을 약속 식당으로 정한다(주선자만). 추천 결과에 없는 가게도 된다. */
+    @PUT("api/v1/appointments/{id}/restaurant")
+    suspend fun confirmRestaurant(@Path("id") id: Long, @Body request: ConfirmedRestaurant): AppointmentDetail
+
+    @DELETE("api/v1/appointments/{id}/restaurant")
+    suspend fun clearRestaurant(@Path("id") id: Long): AppointmentDetail
+
     @PUT("api/v1/appointments/{id}/recommendations")
     suspend fun saveRecommendations(@Path("id") id: Long, @Body request: SaveRecommendationsRequest): AppointmentDetail
 }
@@ -97,11 +114,37 @@ data class AppointmentDetail(
     @Serializable(with = InstantSerializer::class) val startsAt: Instant,
     val status: AppointmentPhase,
     val hostId: Long,
+    /** 초대 링크에 쓰는 코드. */
+    val inviteCode: String = "",
     val keywords: List<String> = emptyList(),
     val participants: List<Participant> = emptyList(),
+    /** 주선자가 정한 약속 장소(역). 정하기 전에는 null이다. */
+    val confirmedStation: ConfirmedStation? = null,
+    /** 주선자가 지도에서 고른 약속 식당. 고르기 전에는 null이다. */
+    val confirmedRestaurant: ConfirmedRestaurant? = null,
     /** 순위 순. 추천 전에는 빈 목록이다(FR-A-03). */
     val recommendations: List<SavedRecommendation> = emptyList(),
 )
+
+/** 약속 식당. 정할 때 보내는 값과 상세에서 받는 값이 같다. */
+@Serializable
+data class ConfirmedRestaurant(
+    val name: String,
+    val category: String = "",
+    val address: String = "",
+    val lat: Double,
+    val lng: Double,
+    val placeUrl: String = "",
+)
+
+@Serializable
+data class JoinRequest(val code: String)
+
+@Serializable
+data class ConfirmedStation(val stationName: String, val lat: Double, val lng: Double)
+
+@Serializable
+data class ConfirmPlaceRequest(val rank: Int)
 
 @Serializable
 data class Participant(
@@ -119,6 +162,8 @@ data class StartPoint(
     val address: String? = null,
     val lat: Double,
     val lng: Double,
+    /** 서버가 입력하지 않은 출발지를 집 근처(약 1km 격자)로 대신 채운 값이면 true. */
+    val fromHome: Boolean = false,
 )
 
 @Serializable
@@ -136,7 +181,16 @@ data class SavedRecommendation(
 )
 
 @Serializable
-data class SavedRestaurant(val name: String, val category: String = "")
+data class SavedRestaurant(
+    val name: String,
+    val category: String = "",
+    val address: String = "",
+    /** 지도에 핀을 찍을 위치. 이전에 저장된 결과에는 없다. */
+    val lat: Double? = null,
+    val lng: Double? = null,
+    /** 카카오맵 장소 페이지. 리뷰·평점은 여기서 본다. */
+    val placeUrl: String = "",
+)
 
 /** 서버 검증 한도. 넘기면 400이므로 보내기 전에 앱에서 맞춘다. */
 object RecommendationLimits {
@@ -145,6 +199,8 @@ object RecommendationLimits {
     const val MAX_STATION_NAME = 100
     const val MAX_RESTAURANT_NAME = 100
     const val MAX_RESTAURANT_CATEGORY = 200
+    const val MAX_RESTAURANT_ADDRESS = 255
+    const val MAX_RESTAURANT_URL = 300
 }
 
 @Serializable

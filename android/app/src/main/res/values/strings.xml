@@ -10,7 +10,7 @@
     <string name="common_retry">다시 시도</string>
     <string name="common_back">뒤로 가기</string>
     <!-- java.time 패턴. 예: 12월 14일 (일) 오후 7:00 -->
-    <string name="common_datetime_format" translatable="false">M월 d일 (E) a h:mm</string>
+    <string name="common_datetime_format">M월 d일 (E) a h:mm</string>
     <string name="common_separator" translatable="false">" · "</string>
 
     <!-- 화면 제목 (SCR-01~08) -->
@@ -25,7 +25,7 @@
     <string name="profile_nickname_taken">이미 쓰고 있는 닉네임이에요. 다른 닉네임을 입력해 주세요.</string>
     <string name="profile_home_label">집 주소</string>
     <string name="profile_home_empty">아직 입력하지 않았어요</string>
-    <string name="profile_home_help">주소는 다른 사람에게 보이지 않아요.</string>
+    <string name="profile_home_help">주소는 다른 사람에게 보이지 않아요. 약속에서 출발지를 정하지 않으면 집 근처(약 1km 범위)의 대략적인 위치만 추천 계산에 쓰여요.</string>
     <string name="profile_home_search">주소 검색</string>
     <string name="profile_home_change">주소 변경</string>
     <string name="profile_save">시작하기</string>
@@ -78,6 +78,7 @@
     <string name="appointment_top_station">추천 1위 %1$s</string>
     <string name="appointment_start_unset">출발지 미정</string>
     <string name="appointment_start_set">출발지 입력함</string>
+    <string name="appointment_start_home">출발지 입력함</string>
     <string name="appointment_start_place">%1$s에서 출발</string>
     <string name="appointment_action_recommend">추천 받기</string>
     <string name="appointment_action_view_recommendation">추천 결과 보기</string>
@@ -94,8 +95,8 @@
     <string name="appointment_title_help">%1$d/%2$d</string>
     <string name="appointment_when_label">날짜와 시간</string>
     <!-- java.time 패턴. 예: 2026년 12월 14일 (월) / 오후 7:00 -->
-    <string name="appointment_date_format" translatable="false">yyyy년 M월 d일 (E)</string>
-    <string name="appointment_time_format" translatable="false">a h:mm</string>
+    <string name="appointment_date_format">yyyy년 M월 d일 (E)</string>
+    <string name="appointment_time_format">a h:mm</string>
     <string name="appointment_time_past">지금보다 뒤의 시각을 골라 주세요.</string>
     <string name="appointment_edit_save">저장하기</string>
     <string name="appointment_saving">저장하는 중…</string>
@@ -114,10 +115,10 @@
     <string name="appointment_host_cannot_leave">주선자는 약속에서 나갈 수 없어요. 약속을 취소해 주세요.</string>
 
     <!-- 친구 초대 (SCR-05, FR-A-07) -->
-    <string name="invite_search_label">닉네임으로 찾기</string>
-    <string name="invite_search_placeholder">예: 은송</string>
-    <string name="invite_search_hint">초대할 친구의 닉네임을 입력해 주세요.</string>
-    <string name="invite_search_empty">그 닉네임을 쓰는 사람이 없어요.</string>
+    <string name="invite_search_label">이메일로 찾기</string>
+    <string name="invite_search_placeholder">예: friend@kakao.com</string>
+    <string name="invite_search_hint">초대할 친구의 카카오 계정 이메일을 입력해 주세요.</string>
+    <string name="invite_search_empty">그 이메일로 가입한 사람이 없어요. 링크를 보내 초대해 보세요.</string>
     <string name="invite_action">초대</string>
     <string name="invite_joined">참여 중</string>
     <string name="invite_remove_action">내보내기</string>
@@ -133,7 +134,7 @@
     <string name="departure_start_empty">아직 정하지 않았어요</string>
     <string name="departure_start_home">집에서 출발</string>
     <string name="departure_start_place_address">%1$s (%2$s)</string>
-    <string name="departure_start_help">출발지를 정해야 친구가 추천을 받을 때도 내 위치가 들어가요. 집에서 출발하면 주소는 보이지 않고, 위치만 추천 계산에 쓰여요.</string>
+    <string name="departure_start_help">출발지를 정하지 않으면 집 근처(약 1km 범위)의 대략적인 위치가 참여자에게 전달돼 추천 계산에 쓰여요. 정확한 집 주소는 보이지 않아요.</string>
     <string name="departure_use_home">집에서 출발</string>
     <string name="departure_search_place">다른 곳 검색</string>
     <string name="departure_clear_start">비우기</string>
@@ -148,7 +149,7 @@
 
     <!-- 설정 (SCR-08, FR-U-03~05) -->
     <string name="settings_profile_title">내 프로필</string>
-    <string name="settings_home_help">출발지를 따로 정하지 않은 약속에서 추천받을 때 써요. 주소는 다른 사람에게 보이지 않아요.</string>
+    <string name="settings_home_help">출발지를 정하지 않은 약속에서 추천받을 때 쓰는 주소예요. 주소는 다른 사람에게 보이지 않고, 집 근처(약 1km 범위)의 대략적인 위치만 추천 계산에 쓰여요.</string>
     <string name="settings_profile_save">프로필 저장</string>
     <string name="settings_profile_saved">저장했어요.</string>
     <string name="settings_account_title">계정</string>
@@ -156,4 +157,45 @@
     <string name="settings_withdraw">회원 탈퇴</string>
     <string name="settings_withdraw_confirm_title">정말 탈퇴할까요?</string>
     <string name="settings_withdraw_confirm_body">내가 만든 약속은 모두 지워지고, 친구 약속에서는 내 출발지와 키워드가 지워져요. 되돌릴 수 없어요.</string>
+    <string name="common_close">닫기</string>
+    <string name="appointment_confirmed_station">약속 장소: %1$s</string>
+    <string name="recommendation_zoom_in">지도 확대</string>
+    <string name="recommendation_zoom_out">지도 축소</string>
+    <string name="recommendation_confirm">여기로 결정</string>
+    <string name="recommendation_unconfirm">결정 취소</string>
+    <string name="recommendation_confirmed">약속 장소로 정했어요</string>
+    <string name="recommendation_pin_confirmed">%1$s (확정)</string>
+    <string name="recommendation_open_in_kakao_map">카카오맵에서 보기</string>
+    <string name="settings_language_title">언어</string>
+    <string name="settings_language_system">기기 설정 따르기</string>
+    <string name="settings_language_ko">한국어</string>
+    <string name="settings_language_en" translatable="false">English</string>
+    <string name="recommendation_resize_handle">지도와 목록 크기 조절</string>
+    <string name="invite_share_action">초대 링크 보내기</string>
+    <string name="invite_share_message">%1$s 약속에 초대해요! 링크를 누르면 WaS2up 앱에서 바로 들어와요: %2$s</string>
+    <string name="invite_share_chooser">초대 링크 공유</string>
+    <string name="join_title">약속 참여</string>
+    <string name="join_loading">약속에 들어가는 중…</string>
+    <string name="join_not_found">초대 링크가 올바르지 않거나 만료됐어요.</string>
+    <string name="join_unavailable">이미 취소됐거나 시작한 약속이라 들어갈 수 없어요.</string>
+    <string name="join_go_home">내 약속으로 가기</string>
+    <string name="main_greeting">%1$s님 안녕하세요!</string>
+    <string name="main_greeting_no_name">안녕하세요!</string>
+    <string name="main_question">오늘은 어떤 약속을 만들어 볼까요?</string>
+    <string name="main_upcoming_title">곧 다가오는 약속</string>
+    <string name="main_upcoming_empty">아직 예정된 약속이 없어요. 새 약속을 만들어 보세요!</string>
+    <string name="main_countdown_dday">D-Day</string>
+    <string name="main_countdown_days">D-%1$d</string>
+    <string name="main_countdown_started">시작했어요</string>
+    <string name="main_create">약속 만들기</string>
+    <string name="main_see_all">내 약속 보러가기</string>
+    <string name="main_mascot_description">뒤뚱뒤뚱 걷는 부엉이 마스코트</string>
+    <string name="recommendation_start">%1$s</string>
+    <string name="common_home">홈</string>
+    <string name="recommendation_meet_here">여기서 만나기</string>
+    <string name="recommendation_unmeet_here">식당 해제</string>
+    <string name="recommendation_place_looking_up">정보를 찾는 중…</string>
+    <string name="recommendation_pin_meeting">%1$s (약속 식당)</string>
+    <string name="appointment_confirmed_restaurant">약속 식당: %1$s</string>
+    <string name="recommendation_place_unknown">이 가게의 이름을 찾지 못했어요. 카카오맵에서 확인해 보세요.</string>
 </resources>

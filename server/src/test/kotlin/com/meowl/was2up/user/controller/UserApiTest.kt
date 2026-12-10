@@ -129,12 +129,10 @@ class UserApiTest {
     }
 
     @Test
-    fun `이미 쓰는 닉네임이면 409 NICKNAME_ALREADY_EXISTS이다`() {
+    fun `닉네임이 같은 사람이 있어도 저장된다`() {
         newUser(nickname = "미미")
 
-        saveProfile(newUser(), profileJson(nickname = "미미"))
-            .andExpect(status().isConflict)
-            .andExpect(jsonPath("$.code").value("NICKNAME_ALREADY_EXISTS"))
+        saveProfile(newUser(), profileJson(nickname = "미미")).andExpect(status().isOk)
     }
 
     @Test

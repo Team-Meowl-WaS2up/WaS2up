@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -35,6 +34,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -50,6 +50,7 @@ import com.meowl.was2up.common.ui.DisplayZone
 import com.meowl.was2up.common.ui.StateContent
 import com.meowl.was2up.common.ui.UiState
 import com.meowl.was2up.common.ui.Was2upTopBar
+import com.meowl.was2up.common.ui.anyLanguageKeyboard
 import com.meowl.was2up.common.ui.theme.Dimens
 import com.meowl.was2up.common.ui.theme.Was2upTheme
 import java.time.Instant
@@ -57,7 +58,6 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 @Composable
 fun AppointmentEditScreen(
@@ -136,7 +136,7 @@ private fun TitleField(title: String, onTitleChange: (String) -> Unit) {
             Text(stringResource(R.string.appointment_title_help, title.length, APPOINTMENT_TITLE_MAX_LENGTH))
         },
         singleLine = true,
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+        keyboardOptions = anyLanguageKeyboard(ImeAction.Done),
         modifier = Modifier.fillMaxWidth(),
     )
 }
@@ -302,7 +302,8 @@ private fun Long.toUtcDate(): LocalDate = Instant.ofEpochMilli(this).atZone(Zone
 @Composable
 private fun rememberFormatter(patternRes: Int): DateTimeFormatter {
     val pattern = stringResource(patternRes)
-    return remember(pattern) { DateTimeFormatter.ofPattern(pattern, Locale.KOREAN) }
+    val locale = LocalConfiguration.current.locales[0]
+    return remember(pattern, locale) { DateTimeFormatter.ofPattern(pattern, locale) }
 }
 
 @Preview

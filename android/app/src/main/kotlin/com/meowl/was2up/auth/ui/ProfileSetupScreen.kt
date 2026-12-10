@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
@@ -35,6 +34,7 @@ import com.meowl.was2up.R
 import com.meowl.was2up.auth.domain.HomeAddress
 import com.meowl.was2up.auth.domain.NICKNAME_MAX_LENGTH
 import com.meowl.was2up.common.ui.Was2upTopBar
+import com.meowl.was2up.common.ui.anyLanguageKeyboard
 import com.meowl.was2up.common.ui.theme.Dimens
 import com.meowl.was2up.place.AddressSearchSheet
 import com.meowl.was2up.place.displayAddress
@@ -135,7 +135,7 @@ private fun NicknameField(state: ProfileSetupUiState, onNicknameChange: (String)
                 },
             )
         },
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+        keyboardOptions = anyLanguageKeyboard(ImeAction.Done),
         modifier = Modifier.fillMaxWidth(),
     )
 }

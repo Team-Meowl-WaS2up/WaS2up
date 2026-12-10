@@ -13,9 +13,12 @@ import java.time.Instant
 class User(
     @Column(name = "kakao_id", nullable = false, unique = true)
     var kakaoId: Long,
-    /** 프로필 입력 전에는 null이다. */
-    @Column(length = 50, unique = true)
+    /** 프로필 입력 전에는 null이다. 다른 사람과 같아도 된다(초대는 이메일로 찾는다). */
+    @Column(length = 50)
     var nickname: String? = null,
+    /** 카카오 계정 이메일. 카카오가 주지 않았으면 null이다. 대소문자 무시하고 유일하다. */
+    @Column(length = 255)
+    var email: String? = null,
     @Column(name = "home_address")
     var homeAddress: String? = null,
     @Column(name = "home_lat")

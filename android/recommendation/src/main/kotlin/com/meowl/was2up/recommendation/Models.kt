@@ -9,7 +9,14 @@ data class LatLng(val lat: Double, val lng: Double)
  */
 data class Station(val name: String, val location: LatLng, val lines: List<String> = emptyList())
 
-data class Restaurant(val name: String, val category: String)
+/** 추천 역 근처 음식점. 지도에 핀을 찍으려고 위치를, 상세에서 보이려고 주소와 장소 페이지 링크를 함께 가진다. */
+data class Restaurant(
+    val name: String,
+    val category: String,
+    val location: LatLng? = null,
+    val address: String = "",
+    val placeUrl: String = "",
+)
 
 /** 한 키워드로 검색한 음식점 결과. [totalCount]는 일치한 전체 수, [restaurants]는 그중 일부 목록. */
 data class FoodSearchResult(val totalCount: Int, val restaurants: List<Restaurant>)

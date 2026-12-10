@@ -43,8 +43,9 @@ data class DepartureUiState(
     @param:StringRes val errorRes: Int? = null,
     val isSaved: Boolean = false,
 ) {
+    /** 출발지를 따로 정하지 않았고 집이 있으면 서버가 집 근처를 출발지로 쓴다. */
     val isStartHome: Boolean
-        get() = start != null && home != null && start.lat == home.lat && start.lng == home.lng
+        get() = start == null && home != null
 
     val canAddKeyword: Boolean
         get() = keywords.size < MY_KEYWORDS_MAX && keywordInput.trim().let { it.isNotEmpty() && it !in keywords }
@@ -89,7 +90,7 @@ class DepartureViewModel internal constructor(
                     return@launch
                 }
                 _uiState.update {
-                    it.copy(form = UiState.Success(Unit), start = me.start, keywords = me.keywords, home = loadHome())
+                    it.copy(form = UiState.Success(Unit), start = me.start?.takeUnless { it.fromHome }, keywords = me.keywords, home = loadHome())
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -114,11 +115,8 @@ class DepartureViewModel internal constructor(
         _uiState.update { it.copy(start = start, errorRes = null) }
     }
 
-    /** 집 주소 문자열은 참여자에게 보이므로 보내지 않고, 추천 계산에 필요한 좌표만 출발지로 쓴다. */
-    fun useHome() {
-        val home = _uiState.value.home ?: return
-        onStartSelected(home.copy(label = null, address = null))
-    }
+    /** 출발지를 비운다. 집 좌표는 보내지 않고, 서버가 집 근처(약 1km 격자) 위치를 대신 쓴다. */
+    fun useHome() = clearStart()
 
     fun clearStart() {
         _uiState.update { it.copy(start = null, errorRes = null) }

@@ -27,13 +27,15 @@ data class StartPoint(
     val address: String?,
     val lat: Double,
     val lng: Double,
+    /** 직접 정한 출발지가 아니라 서버가 집 근처 위치로 채운 값. 내 화면에서는 "정하지 않음"으로 다룬다. */
+    val fromHome: Boolean = false,
 )
 
 data class Participant(
     val userId: Long,
     val nickname: String?,
     val isHost: Boolean,
-    /** 약속별 출발지. null이면 앱이 사용자의 집 좌표를 쓴다. */
+    /** 약속별 출발지. 입력하지 않았으면 서버가 집 근처 좌표를 `fromHome`으로 채우고, 집도 없으면 null. */
     val start: StartPoint?,
     val keywords: List<String>,
     /** 로그인한 사용자 본인인지. 데이터 계층이 내 ID와 비교해 채운다. */
@@ -44,6 +46,16 @@ data class Participant(
 data class RecommendedStation(
     val rank: Int,
     val stationName: String,
+)
+
+/** 지도에서 고른 가게. 추천 결과에 없는 곳도 되므로 좌표와 카카오맵 링크를 함께 가진다. 분류·주소·링크는 못 찾았으면 빈 문자열이다. */
+data class MeetingPlace(
+    val name: String,
+    val category: String,
+    val address: String,
+    val lat: Double,
+    val lng: Double,
+    val placeUrl: String,
 )
 
 /** 약속 상세(서버 AppointmentDetailResponse). */
@@ -58,6 +70,12 @@ data class AppointmentDetail(
     val participants: List<Participant>,
     /** 순위 순. 추천 전에는 빈 목록이다. */
     val recommendations: List<RecommendedStation>,
+    /** 주선자가 정한 약속 장소(역 이름). 정하기 전에는 null이다. */
+    val confirmedStationName: String? = null,
+    /** 초대 링크에 쓰는 코드. */
+    val inviteCode: String = "",
+    /** 주선자가 지도에서 고른 약속 식당. 고르기 전에는 null이다. */
+    val confirmedRestaurant: MeetingPlace? = null,
 )
 
 /** 추천을 실행하려면 참여자가 이만큼 있어야 한다(FR-R-01). */

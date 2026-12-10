@@ -18,13 +18,22 @@ fun Was2upTopBar(
     title: String,
     modifier: Modifier = Modifier,
     onBack: (() -> Unit)? = null,
+    /** 있으면 뒤로 가기 대신 집 모양 버튼을 왼쪽에 보여 메인 화면으로 간다. */
+    onHome: (() -> Unit)? = null,
     actions: @Composable () -> Unit = {},
 ) {
     CenterAlignedTopAppBar(
         title = { Text(title) },
         modifier = modifier,
         navigationIcon = {
-            if (onBack != null) {
+            if (onHome != null) {
+                IconButton(onClick = onHome) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_home),
+                        contentDescription = stringResource(R.string.common_home),
+                    )
+                }
+            } else if (onBack != null) {
                 IconButton(onClick = onBack) {
                     Icon(
                         painter = painterResource(R.drawable.ic_arrow_back),

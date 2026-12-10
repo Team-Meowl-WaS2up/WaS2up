@@ -61,6 +61,8 @@ class RemoteAppointmentRepository @Inject constructor(
     override suspend fun searchUsers(nickname: String): List<UserSummary> =
         users.search(nickname).getOrThrow().map { UserSummary(id = it.id, nickname = it.nickname) }
 
+    override suspend fun joinByCode(code: String): Long = remote.join(code).getOrThrow().id
+
     override suspend fun invite(appointmentId: Long, userId: Long): DomainDetail =
         remote.invite(appointmentId, userId).getOrThrow().toDomain(myUserId())
 
@@ -120,16 +122,21 @@ internal fun AppointmentDetail.toDomain(myUserId: Long) = DomainDetail(
     startsAt = startsAt,
     phase = status.toDomain(),
     isHost = hostId == myUserId,
+    inviteCode = inviteCode,
+    confirmedRestaurant = confirmedRestaurant?.let {
+        com.meowl.was2up.appointment.domain.MeetingPlace(it.name, it.category, it.address, it.lat, it.lng, it.placeUrl)
+    },
     keywords = keywords,
     participants = participants.map {
         DomainParticipant(
             userId = it.userId,
             nickname = it.nickname,
             isHost = it.isHost,
-            start = it.start?.let { s -> DomainStart(s.label, s.address, s.lat, s.lng) },
+            start = it.start?.let { s -> DomainStart(s.label, s.address, s.lat, s.lng, s.fromHome) },
             keywords = it.keywords,
             isMe = it.userId == myUserId,
         )
     },
     recommendations = recommendations.sortedBy { it.rank }.map { DomainStation(rank = it.rank, stationName = it.stationName) },
+    confirmedStationName = confirmedStation?.stationName,
 )

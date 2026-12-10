@@ -1,6 +1,6 @@
 package com.meowl.was2up.appointment.domain
 
-/** 초대할 때 보이는 다른 사용자. 서버는 닉네임을 입력한 사용자만 돌려준다. */
+/** 초대할 때 보이는 다른 사용자. 서버는 프로필(닉네임)을 입력한 사용자만 돌려준다. */
 data class UserSummary(
     val id: Long,
     val nickname: String,
@@ -11,8 +11,11 @@ data class UserSummary(
  * 실패는 [com.meowl.was2up.common.network.AppError]로 던진다. 서버 오류 코드는 [ParticipantErrorCode]에 있다.
  */
 interface ParticipantRepository {
-    /** 닉네임 부분 일치 검색. 나는 빠지고 최대 20명이다. */
+    /** 이메일이 정확히 같은 사용자를 찾는다(대소문자 무시). 나와 없는 이메일은 빈 목록이다. 매개변수 이름은 옛 닉네임 검색에서 왔다. */
     suspend fun searchUsers(nickname: String): List<UserSummary>
+
+    /** 초대 링크의 코드로 약속에 들어와 그 약속 ID를 돌려준다. 이미 참여 중이어도 성공이다. */
+    suspend fun joinByCode(code: String): Long
 
     /** 초대한 뒤의 약속 상세를 돌려준다. */
     suspend fun invite(appointmentId: Long, userId: Long): AppointmentDetail
@@ -27,4 +30,5 @@ object ParticipantErrorCode {
     const val USER_NOT_FOUND = "USER_NOT_FOUND"
     const val PARTICIPANT_NOT_FOUND = "PARTICIPANT_NOT_FOUND"
     const val HOST_CANNOT_LEAVE = "HOST_CANNOT_LEAVE"
+    const val INVITE_CODE_NOT_FOUND = "INVITE_CODE_NOT_FOUND"
 }

@@ -62,6 +62,14 @@ class FakeParticipantRepository : ParticipantRepository {
 
     override suspend fun searchUsers(nickname: String): List<UserSummary> = emptyList()
 
+    var joinResult: Result<Long> = Result.success(0L)
+    val joinedCodes = mutableListOf<String>()
+
+    override suspend fun joinByCode(code: String): Long {
+        joinedCodes += code
+        return joinResult.getOrThrow()
+    }
+
     override suspend fun invite(appointmentId: Long, userId: Long): AppointmentDetail = error("not used")
 
     override suspend fun removeParticipant(appointmentId: Long, userId: Long) {

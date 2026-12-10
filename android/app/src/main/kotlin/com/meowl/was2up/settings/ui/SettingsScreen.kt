@@ -8,9 +8,11 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -21,6 +23,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -35,11 +38,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.meowl.was2up.R
 import com.meowl.was2up.auth.domain.HomeAddress
 import com.meowl.was2up.auth.domain.NICKNAME_MAX_LENGTH
+import com.meowl.was2up.common.platform.AppLanguage
 import com.meowl.was2up.common.ui.ConfirmDialog
 import com.meowl.was2up.common.ui.StateContent
 import com.meowl.was2up.common.ui.StickerCard
 import com.meowl.was2up.common.ui.UiState
 import com.meowl.was2up.common.ui.Was2upTopBar
+import com.meowl.was2up.common.ui.anyLanguageKeyboard
 import com.meowl.was2up.common.ui.theme.Dimens
 import com.meowl.was2up.common.ui.theme.Was2upTheme
 import com.meowl.was2up.place.AddressSearchSheet
@@ -95,6 +100,7 @@ fun SettingsContent(state: SettingsUiState, actions: SettingsActions) {
                 verticalArrangement = Arrangement.spacedBy(Dimens.SpacingLg),
             ) {
                 ProfileCard(state, actions)
+                LanguageCard()
                 state.errorRes?.let {
                     Text(
                         text = stringResource(it),
@@ -135,7 +141,7 @@ private fun ProfileCard(state: SettingsUiState, actions: SettingsActions) {
                         },
                     )
                 },
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardOptions = anyLanguageKeyboard(ImeAction.Done),
                 modifier = Modifier.fillMaxWidth(),
             )
             Text(stringResource(R.string.profile_home_label), style = MaterialTheme.typography.titleSmall)
@@ -173,6 +179,35 @@ private fun ProfileCard(state: SettingsUiState, actions: SettingsActions) {
             },
             onDismiss = { showAddressSheet = false },
         )
+    }
+}
+
+/** 화면 언어(한국어·English)를 고른다. 고르면 바로 바뀐다. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun LanguageCard() {
+    var selected by remember { mutableStateOf(AppLanguage.current()) }
+    StickerCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(Dimens.SpacingMd), verticalArrangement = Arrangement.spacedBy(Dimens.SpacingSm)) {
+            Text(stringResource(R.string.settings_language_title), style = MaterialTheme.typography.titleMedium)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Dimens.SpacingSm)) {
+                listOf(
+                    AppLanguage.SYSTEM to R.string.settings_language_system,
+                    AppLanguage.KOREAN to R.string.settings_language_ko,
+                    AppLanguage.ENGLISH to R.string.settings_language_en,
+                ).forEach { (language, label) ->
+                    FilterChip(
+                        selected = selected == language,
+                        onClick = {
+                            selected = language
+                            AppLanguage.apply(language)
+                        },
+                        label = { Text(stringResource(label)) },
+                        modifier = Modifier.heightIn(min = Dimens.MinTouchTarget),
+                    )
+                }
+            }
+        }
     }
 }
 

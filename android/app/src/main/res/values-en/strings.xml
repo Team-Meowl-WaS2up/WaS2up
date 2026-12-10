@@ -1,0 +1,198 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">WaS2up</string>
+
+    <!-- Common states -->
+    <string name="common_loading">Loading…</string>
+    <string name="common_empty">Nothing to show</string>
+    <string name="common_error">Something went wrong. Please try again in a moment.</string>
+    <string name="common_error_network">Check your internet connection.</string>
+    <string name="common_retry">Try again</string>
+    <string name="common_back">Back</string>
+    <!-- java.time pattern. e.g. Dec 14 (Sun) 7:00 PM -->
+    <string name="common_datetime_format">MMM d (E) h:mm a</string>
+
+    <string name="profile_title">Set up profile</string>
+
+    <!-- Login and profile -->
+    <string name="login_tagline">Find a fair meeting point for you and your friends,\nand get place and restaurant picks.</string>
+    <string name="login_kakao">Log in with Kakao</string>
+    <string name="profile_intro">Tell us the nickname friends will search for, and the home address to use when you don\'t set a starting point.</string>
+    <string name="profile_nickname_label">Nickname</string>
+    <string name="profile_nickname_help">Friends find you by this name when inviting (%1$d/%2$d)</string>
+    <string name="profile_nickname_taken">That nickname is already taken. Please enter a different one.</string>
+    <string name="profile_home_label">Home address</string>
+    <string name="profile_home_empty">Not entered yet</string>
+    <string name="profile_home_help">Your address is never shown to others. If you don\'t set a starting point for a meetup, only an approximate location near your home (within about 1 km) is used for recommendations.</string>
+    <string name="profile_home_search">Search address</string>
+    <string name="profile_home_change">Change address</string>
+    <string name="profile_save">Get started</string>
+    <string name="profile_saving">Saving…</string>
+
+    <!-- Address and place search -->
+    <string name="address_search_label">Address or place name</string>
+    <string name="address_search_placeholder">e.g. Heukseok-ro 84, Chung-Ang University</string>
+    <string name="address_search_hint">Type at least two characters to search.</string>
+    <string name="address_search_empty">No results. Try different words.</string>
+
+    <!-- Recommendation result -->
+    <string name="recommendation_rerun">Get new recommendations</string>
+    <string name="recommendation_rank_station">#%1$d %2$s</string>
+    <string name="recommendation_distance">Farthest person %1$.1f km · Travel gap %2$.1f km</string>
+    <string name="recommendation_restaurants_title">%1$d restaurants nearby</string>
+    <string name="recommendation_no_restaurants">No restaurants found near this station.</string>
+    <string name="recommendation_map_error">Couldn\'t load the map.\nYou can still see the ranking in the list below.</string>
+    <string name="recommendation_map_preview">Map placeholder (preview)</string>
+    <string name="recommendation_food_unavailable">Couldn\'t load restaurant info, so the ranking uses travel distance only.</string>
+    <string name="recommendation_no_candidates">Couldn\'t find a subway station to meet at within 10 km.</string>
+    <string name="recommendation_not_enough">At least 2 participants need a starting point to get recommendations.</string>
+    <string name="recommendation_not_enough_with_names">At least 2 participants need a starting point to get recommendations.\nStill missing a starting point: %1$s</string>
+
+    <!-- Screen titles -->
+    <string name="home_title">My meetups</string>
+    <string name="appointment_detail_title">Meetup details</string>
+    <string name="appointment_create_title">New meetup</string>
+    <string name="appointment_edit_title">Edit meetup</string>
+    <string name="invite_title">Invite friends</string>
+    <string name="departure_title">My start &amp; food picks</string>
+    <string name="recommendation_title">Recommendations</string>
+    <string name="settings_title">Settings</string>
+
+    <!-- Home -->
+    <string name="home_tab_upcoming">Upcoming</string>
+    <string name="home_tab_past">Past</string>
+    <string name="home_empty_upcoming">No upcoming meetups.
+Create one and invite your friends.</string>
+    <string name="home_empty_past">No past meetups</string>
+
+    <!-- Meetup card and details -->
+    <string name="appointment_phase_past">Past</string>
+    <string name="appointment_phase_canceled">Canceled</string>
+    <string name="appointment_participant_count">%1$d participants</string>
+    <string name="appointment_host_name">Host: %1$s</string>
+    <string name="appointment_host_label">Host</string>
+    <string name="appointment_no_nickname">(no nickname)</string>
+    <string name="appointment_more_keywords">+%1$d</string>
+    <string name="appointment_top_station">Top pick: %1$s</string>
+    <string name="appointment_start_unset">No starting point</string>
+    <string name="appointment_start_set">Starting point set</string>
+    <string name="appointment_start_home">Starting point set</string>
+    <string name="appointment_start_place">Starting from %1$s</string>
+    <string name="appointment_action_recommend">Get recommendations</string>
+    <string name="appointment_action_view_recommendation">View recommendations</string>
+    <string name="appointment_needs_participants_hint">You need at least 2 participants to get recommendations.</string>
+    <string name="appointment_not_found">Couldn\'t find this meetup. It may have been deleted, or you may not be a participant.</string>
+
+    <!-- Common buttons -->
+    <string name="common_ok">OK</string>
+    <string name="common_dismiss">Go back</string>
+
+    <!-- Create, edit, cancel, delete -->
+    <string name="appointment_title_label">Meetup name</string>
+    <string name="appointment_title_placeholder">e.g. Dinner after finals</string>
+    <string name="appointment_title_help">%1$d/%2$d</string>
+    <string name="appointment_when_label">Date and time</string>
+    <!-- java.time patterns. e.g. Mon, Dec 14, 2026 / 7:00 PM -->
+    <string name="appointment_date_format">EEE, MMM d, yyyy</string>
+    <string name="appointment_time_format">h:mm a</string>
+    <string name="appointment_time_past">Please pick a time in the future.</string>
+    <string name="appointment_edit_save">Save</string>
+    <string name="appointment_saving">Saving…</string>
+    <string name="appointment_edit_unavailable">Past or canceled meetups can\'t be edited.</string>
+    <string name="appointment_already_canceled">This meetup was already canceled.</string>
+    <string name="appointment_cancel_action">Cancel meetup</string>
+    <string name="appointment_cancel_confirm_title">Cancel this meetup?</string>
+    <string name="appointment_cancel_confirm_body">It will move to everyone\'s Past tab. This can\'t be undone.</string>
+    <string name="appointment_delete_action">Delete meetup</string>
+    <string name="appointment_delete_confirm_title">Delete this meetup?</string>
+    <string name="appointment_delete_confirm_body">It will disappear from everyone\'s list. This can\'t be undone.</string>
+    <string name="appointment_not_deletable">Upcoming meetups can\'t be deleted. Cancel it first.</string>
+    <string name="appointment_leave_action">Leave meetup</string>
+    <string name="appointment_leave_confirm_title">Leave this meetup?</string>
+    <string name="appointment_leave_confirm_body">Your starting point and food picks will be removed too. The host must invite you again to rejoin.</string>
+    <string name="appointment_host_cannot_leave">The host can\'t leave a meetup. Cancel it instead.</string>
+
+    <!-- Invite -->
+    <string name="invite_search_label">Find by email</string>
+    <string name="invite_search_placeholder">e.g. friend@kakao.com</string>
+    <string name="invite_search_hint">Enter your friend\'s Kakao account email.</string>
+    <string name="invite_search_empty">No one signed up with that email. Try sending an invite link.</string>
+    <string name="invite_action">Invite</string>
+    <string name="invite_joined">Joined</string>
+    <string name="invite_remove_action">Remove</string>
+    <string name="invite_remove_confirm_title">Remove this participant?</string>
+    <string name="invite_remove_confirm_body">Their starting point and food picks will be removed too. You can invite them again.</string>
+    <string name="invite_unavailable">Only the host can invite friends, and only to upcoming meetups.</string>
+    <string name="invite_already_participant">This person has already joined.</string>
+    <string name="invite_user_not_found">This user has left or can\'t be found.</string>
+    <string name="invite_participant_gone">This person has already left the meetup.</string>
+
+    <!-- My start and food picks -->
+    <string name="departure_start_label">Starting point</string>
+    <string name="departure_start_empty">Not set yet</string>
+    <string name="departure_start_home">Start from home</string>
+    <string name="departure_start_place_address">%1$s (%2$s)</string>
+    <string name="departure_start_help">If you don\'t set a starting point, an approximate location near your home (within about 1 km) is shared with participants and used for recommendations. Your exact home address is never shown.</string>
+    <string name="departure_use_home">Start from home</string>
+    <string name="departure_search_place">Search another place</string>
+    <string name="departure_clear_start">Clear</string>
+    <string name="departure_keyword_label">Food you want (%1$d/%2$d)</string>
+    <string name="departure_keyword_placeholder">e.g. sushi, mala</string>
+    <string name="departure_keyword_add">Add</string>
+    <string name="departure_keyword_empty">Stations with more matching restaurants rank higher.</string>
+    <string name="departure_keyword_suggestions">How about these?</string>
+    <string name="departure_keyword_remove">Remove %1$s</string>
+    <string name="departure_save">Save</string>
+    <string name="departure_unavailable">Past or canceled meetups can\'t be changed.</string>
+
+    <!-- Settings -->
+    <string name="settings_profile_title">My profile</string>
+    <string name="settings_home_help">The address used for recommendations when you don\'t set a starting point. It is never shown to others; only an approximate location near your home (within about 1 km) is used.</string>
+    <string name="settings_profile_save">Save profile</string>
+    <string name="settings_profile_saved">Saved.</string>
+    <string name="settings_account_title">Account</string>
+    <string name="settings_logout">Log out</string>
+    <string name="settings_withdraw">Delete account</string>
+    <string name="settings_withdraw_confirm_title">Delete your account?</string>
+    <string name="settings_withdraw_confirm_body">All meetups you created will be deleted, and your starting point and food picks will be removed from friends\' meetups. This can\'t be undone.</string>
+    <string name="common_close">Close</string>
+    <string name="appointment_confirmed_station">Meeting spot: %1$s</string>
+    <string name="recommendation_zoom_in">Zoom in</string>
+    <string name="recommendation_zoom_out">Zoom out</string>
+    <string name="recommendation_confirm">Choose this spot</string>
+    <string name="recommendation_unconfirm">Undo choice</string>
+    <string name="recommendation_confirmed">Chosen as the meeting spot</string>
+    <string name="recommendation_pin_confirmed">%1$s (chosen)</string>
+    <string name="recommendation_open_in_kakao_map">View on Kakao Map (reviews &amp; ratings)</string>
+    <string name="settings_language_title">Language</string>
+    <string name="settings_language_system">Follow device</string>
+    <string name="settings_language_ko">한국어</string>
+    <string name="recommendation_resize_handle">Resize map and list</string>
+    <string name="invite_share_action">Send invite link</string>
+    <string name="invite_share_message">You\'re invited to \"%1$s\"! Tap the link to join in the WaS2up app: %2$s</string>
+    <string name="invite_share_chooser">Share invite link</string>
+    <string name="join_title">Join meetup</string>
+    <string name="join_loading">Joining the meetup…</string>
+    <string name="join_not_found">This invite link is invalid or has expired.</string>
+    <string name="join_unavailable">This meetup was canceled or has already started, so you can\'t join.</string>
+    <string name="join_go_home">Go to my meetups</string>
+    <string name="main_greeting">Hi, %1$s!</string>
+    <string name="main_greeting_no_name">Hi there!</string>
+    <string name="main_question">What meetup shall we plan today?</string>
+    <string name="main_upcoming_title">Coming up soon</string>
+    <string name="main_upcoming_empty">No upcoming meetups yet. Create a new one!</string>
+    <string name="main_countdown_dday">D-Day</string>
+    <string name="main_countdown_days">D-%1$d</string>
+    <string name="main_countdown_started">Started</string>
+    <string name="main_create">Create a meetup</string>
+    <string name="main_see_all">See my meetups</string>
+    <string name="main_mascot_description">Waddling owl mascot</string>
+    <string name="recommendation_start">%1$s</string>
+    <string name="common_home">Home</string>
+    <string name="recommendation_meet_here">Meet here</string>
+    <string name="recommendation_unmeet_here">Unset</string>
+    <string name="recommendation_place_looking_up">Looking up details…</string>
+    <string name="recommendation_pin_meeting">%1$s (meeting spot)</string>
+    <string name="appointment_confirmed_restaurant">Restaurant: %1$s</string>
+    <string name="recommendation_place_unknown">Couldn\'t find this place\'s name. Check it on Kakao Map.</string>
+</resources>

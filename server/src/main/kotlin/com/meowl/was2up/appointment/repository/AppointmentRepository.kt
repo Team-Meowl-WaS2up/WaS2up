@@ -9,6 +9,8 @@ import org.springframework.data.repository.query.Param
 import java.time.Instant
 
 interface AppointmentRepository : JpaRepository<Appointment, Long> {
+    fun findByInviteCode(inviteCode: String): Appointment?
+
     /** 내가 참여한, 취소되지 않았고 아직 시작 전인 약속. 가까운 순. */
     @Query(
         """

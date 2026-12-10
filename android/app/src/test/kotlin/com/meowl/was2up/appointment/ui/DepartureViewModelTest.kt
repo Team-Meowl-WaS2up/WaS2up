@@ -80,12 +80,12 @@ class DepartureViewModelTest {
     }
 
     @Test
-    fun 집에서_출발을_고르면_주소는_빼고_집_좌표만_출발지가_된다() {
-        val viewModel = viewModel()
+    fun 집에서_출발을_고르면_출발지를_비워_서버가_집_근처를_쓰게_한다() {
+        val viewModel = viewModel(appointment(myStart = school))
 
         viewModel.useHome()
 
-        assertEquals(StartPoint(label = null, address = null, lat = home.lat, lng = home.lng), viewModel.uiState.value.start)
+        assertNull(viewModel.uiState.value.start)
         assertTrue(viewModel.uiState.value.isStartHome)
     }
 
