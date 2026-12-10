@@ -275,23 +275,28 @@ private fun DetailActions(detail: AppointmentDetail, actions: AppointmentDetailA
             }
         }
         if (isUpcoming) {
-            val buttons = buildList {
-                add(R.string.departure_title to { actions.onDepartureClick(id) })
-                if (detail.isHost) {
-                    add(R.string.invite_title to { actions.onInviteClick(id) })
-                    add(R.string.appointment_edit_title to { actions.onEditClick(id) })
-                }
+            // 내 출발지와 키워드는 글자가 길어서 한 줄 전체를 쓰고, 주선자용 버튼은 그 아래 나란히 둔다. 글자가 중간에서 꺾이지 않는다.
+            OutlinedButton(
+                onClick = { actions.onDepartureClick(id) },
+                colors = forestOutlinedColors(),
+                modifier = Modifier.fillMaxWidth().heightIn(min = Dimens.MinTouchTarget),
+            ) {
+                Text(stringResource(R.string.departure_title), textAlign = TextAlign.Center)
             }
-            // 글자가 두 줄이 돼도 버튼 높이가 같게 한다.
-            Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Dimens.SpacingSm)) {
-                buttons.forEach { (labelRes, onClick) ->
-                    OutlinedButton(
-                        onClick = onClick,
-                        colors = forestOutlinedColors(),
-                        contentPadding = PaddingValues(Dimens.SpacingSm),
-                        modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = Dimens.MinTouchTarget),
-                    ) {
-                        Text(stringResource(labelRes), textAlign = TextAlign.Center)
+            if (detail.isHost) {
+                Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Dimens.SpacingSm)) {
+                    listOf(
+                        R.string.invite_title to { actions.onInviteClick(id) },
+                        R.string.appointment_edit_title to { actions.onEditClick(id) },
+                    ).forEach { (labelRes, onClick) ->
+                        OutlinedButton(
+                            onClick = onClick,
+                            colors = forestOutlinedColors(),
+                            contentPadding = PaddingValues(Dimens.SpacingSm),
+                            modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = Dimens.MinTouchTarget),
+                        ) {
+                            Text(stringResource(labelRes), textAlign = TextAlign.Center)
+                        }
                     }
                 }
             }

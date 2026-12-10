@@ -32,8 +32,6 @@ data class UserSearchResponse(
 data class UserResponse(
     val id: Long,
     val nickname: String?,
-    /** 카카오 계정 이메일. 친구가 이 이메일로 나를 찾는다. */
-    val email: String?,
     val homeAddress: String?,
     val homeLat: Double?,
     val homeLng: Double?,
@@ -43,7 +41,6 @@ data class UserResponse(
             UserResponse(
                 id = requireNotNull(user.id) { "저장된 사용자에는 id가 있어야 합니다." },
                 nickname = user.nickname,
-                email = user.email,
                 homeAddress = user.homeAddress,
                 homeLat = user.homeLat,
                 homeLng = user.homeLng,

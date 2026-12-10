@@ -1,7 +1,6 @@
 package com.meowl.was2up.auth.client
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties
-import com.fasterxml.jackson.annotation.JsonProperty
 import com.meowl.was2up.common.error.ApiException
 import com.meowl.was2up.common.error.ErrorCode
 import org.springframework.http.HttpHeaders
@@ -26,7 +25,7 @@ class KakaoApiUserClient : KakaoUserClient {
                 },
             ).build()
 
-    override fun fetchProfile(accessToken: String): KakaoProfile {
+    override fun fetchKakaoId(accessToken: String): Long {
         val response =
             try {
                 client
@@ -39,23 +38,11 @@ class KakaoApiUserClient : KakaoUserClient {
                 // 만료·위조·다른 앱의 토큰이면 카카오가 4xx를 준다. 카카오 서버 장애(5xx)는 그대로 올려 500이 된다.
                 throw ApiException(ErrorCode.UNAUTHORIZED, "카카오 로그인 정보가 올바르지 않습니다.")
             }
-        response ?: throw ApiException(ErrorCode.UNAUTHORIZED, "카카오 로그인 정보가 올바르지 않습니다.")
-        val account = response.kakaoAccount
-        // 이메일 동의를 안 했거나 인증되지 않은 이메일이면 쓰지 않는다.
-        val email = account?.email?.takeIf { account.isEmailValid != false && account.isEmailVerified != false }
-        return KakaoProfile(id = response.id, email = email)
+        return response?.id ?: throw ApiException(ErrorCode.UNAUTHORIZED, "카카오 로그인 정보가 올바르지 않습니다.")
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     data class KakaoMeResponse(
         val id: Long,
-        @JsonProperty("kakao_account") val kakaoAccount: KakaoAccount? = null,
-    )
-
-    @JsonIgnoreProperties(ignoreUnknown = true)
-    data class KakaoAccount(
-        val email: String? = null,
-        @JsonProperty("is_email_valid") val isEmailValid: Boolean? = null,
-        @JsonProperty("is_email_verified") val isEmailVerified: Boolean? = null,
     )
 }
