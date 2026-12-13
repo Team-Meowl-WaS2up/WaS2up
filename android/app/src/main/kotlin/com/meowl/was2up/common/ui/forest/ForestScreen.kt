@@ -95,7 +95,7 @@ private fun BoxScope.ForestBackground(sky: SkyTime) {
         SkyTime.NIGHT -> Triple(ForestNightGradient, R.drawable.forest_strip_night, R.drawable.forest_leaf_night)
     }
     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(gradient)))
-    if (sky == SkyTime.NIGHT) Stars()
+    if (sky == SkyTime.NIGHT) ForestStars()
 
     val sway by rememberInfiniteTransition(label = "leaves").animateFloat(
         initialValue = -2f,
@@ -133,8 +133,9 @@ private fun BoxScope.ForestBackground(sky: SkyTime) {
     )
 }
 
+/** 밤하늘의 별. */
 @Composable
-private fun Stars() {
+fun ForestStars() {
     Canvas(Modifier.fillMaxSize()) {
         // 위치가 매번 같도록 정해진 식으로 흩뿌린다.
         repeat(38) { i ->

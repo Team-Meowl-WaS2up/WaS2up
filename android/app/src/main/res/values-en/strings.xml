@@ -211,4 +211,6 @@ Create one and invite your friends.</string>
     <string name="friend_picker_close">Close</string>
     <string name="appointment_create_speech">What are you planning? Set a name and time, then invite your friends.</string>
     <string name="main_countdown_remaining">%1$dd %2$02d:%3$02d:%4$02d</string>
+    <string name="app_logo_description">WaS2up Forest Meetup Village</string>
+    <string name="join_loading_sub">Your friends are getting ready to say hello</string>
 </resources>

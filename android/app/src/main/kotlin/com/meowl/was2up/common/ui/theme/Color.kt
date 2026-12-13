@@ -155,3 +155,6 @@ val FireflyGlow = Color(0xFFFFF3A0)
 
 // 밤에 캐릭터를 장면에 맞춰 살짝 어둡게 곱하는 색.
 val MascotNightTint = Color(0xFFD7D9EC)
+
+// 뛰는 캐릭터 밑의 그림자.
+val FriendShadow = Color(0x47283814)
