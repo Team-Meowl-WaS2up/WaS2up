@@ -29,10 +29,6 @@ interface KakaoLoginClient {
 @Singleton
 class KakaoSdkLoginClient @Inject constructor() : KakaoLoginClient {
     override suspend fun login(activityContext: Context): String {
-        return withEmailConsent(activityContext, loginToken(activityContext))
-    }
-
-    private suspend fun loginToken(activityContext: Context): String {
         val client = UserApiClient.instance
         if (client.isKakaoTalkLoginAvailable(activityContext)) {
             try {
@@ -43,25 +39,6 @@ class KakaoSdkLoginClient @Inject constructor() : KakaoLoginClient {
             }
         }
         return loginWith { callback -> client.loginWithKakaoAccount(activityContext, callback = callback) }
-    }
-
-    /**
-     * 친구가 이메일로 나를 찾으려면 카카오 계정 이메일 동의가 필요하다. 아직 동의하지 않았으면 동의 화면을 한 번 더 띄운다.
-     * 이메일은 없어도 로그인은 되므로, 동의를 거절하거나 확인에 실패하면 받은 토큰을 그대로 쓴다.
-     */
-    private suspend fun withEmailConsent(activityContext: Context, token: String): String {
-        val client = UserApiClient.instance
-        val agreed = suspendCancellableCoroutine<Boolean?> { cont ->
-            client.scopes(listOf(EMAIL_SCOPE)) { info, error ->
-                cont.resume(if (error != null) null else info?.scopes?.firstOrNull { it.id == EMAIL_SCOPE }?.agreed)
-            }
-        }
-        if (agreed != false) return token
-        return suspendCancellableCoroutine { cont ->
-            client.loginWithNewScopes(activityContext, listOf(EMAIL_SCOPE)) { newToken, error ->
-                cont.resume(if (error == null && newToken != null) newToken.accessToken else token)
-            }
-        }
     }
 
     override suspend fun logout() {
@@ -92,9 +69,5 @@ class KakaoSdkLoginClient @Inject constructor() : KakaoLoginClient {
                 else -> cont.resumeWith(Result.failure(AppError(AppError.Kind.UNKNOWN, message = "카카오 로그인 결과가 없습니다")))
             }
         }
-    }
-
-    private companion object {
-        const val EMAIL_SCOPE = "account_email"
     }
 }

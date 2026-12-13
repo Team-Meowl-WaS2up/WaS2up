@@ -47,6 +47,7 @@ class ParticipantService(
         } catch (e: DataIntegrityViolationException) {
             // 같은 링크를 동시에 두 번 눌러 이미 들어와 있다.
         }
+        appointmentService.invalidateRecommendations(appointment)
         return appointmentService.getDetail(userId, appointmentId)
     }
 
@@ -71,6 +72,7 @@ class ParticipantService(
             // 위 검사와 저장 사이에 같은 사람이 먼저 초대됐다.
             throw ApiException(ErrorCode.ALREADY_PARTICIPANT)
         }
+        appointmentService.invalidateRecommendations(appointment)
         return appointmentService.getDetail(hostId, appointmentId)
     }
 
@@ -92,6 +94,7 @@ class ParticipantService(
         val participant =
             participants.findByAppointmentIdAndUserId(appointmentId, userId)
                 ?: throw ApiException(ErrorCode.FORBIDDEN, "이 약속의 참여자가 아닙니다.")
+        val before = Triple(participant.startLat, participant.startLng, keywords.findByParticipantId(requireNotNull(participant.id)).map { it.keyword }.toSet())
         applyStartPoint(participant, request)
         participants.saveAndFlush(participant)
 
@@ -102,6 +105,10 @@ class ParticipantService(
         val existingNames = existing.map { it.keyword }.toSet()
         keywords.saveAll(newKeywords.filter { it !in existingNames }.map { ParticipantKeyword(participant, it) })
         keywords.flush()
+        // 출발지나 키워드가 실제로 달라졌을 때만 낡은 추천을 비운다. 같은 값을 다시 저장하면 그대로 둔다.
+        if (before != Triple(participant.startLat, participant.startLng, newKeywords.toSet())) {
+            appointmentService.invalidateRecommendations(appointment)
+        }
         return appointmentService.getDetail(userId, appointmentId)
     }
 
@@ -163,6 +170,7 @@ class ParticipantService(
         keywords.deleteByParticipantId(requireNotNull(target.id))
         participants.delete(target)
         participants.flush()
+        appointmentService.invalidateRecommendations(appointment)
     }
 
     private companion object {

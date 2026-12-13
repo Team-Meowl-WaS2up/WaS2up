@@ -113,10 +113,10 @@ Create one and invite your friends.</string>
     <string name="appointment_host_cannot_leave">The host can\'t leave a meetup. Cancel it instead.</string>
 
     <!-- Invite -->
-    <string name="invite_search_label">Find by email</string>
-    <string name="invite_search_placeholder">e.g. friend@kakao.com</string>
-    <string name="invite_search_hint">Enter your friend\'s Kakao account email.</string>
-    <string name="invite_search_empty">No one signed up with that email. Try sending an invite link.</string>
+    <string name="invite_search_label">Find by nickname</string>
+    <string name="invite_search_placeholder">e.g. Eunsong</string>
+    <string name="invite_search_hint">Enter your friend\'s nickname. A part of it is enough.</string>
+    <string name="invite_search_empty">No one uses that nickname. Try sending an invite link.</string>
     <string name="invite_action">Invite</string>
     <string name="invite_joined">Joined</string>
     <string name="invite_remove_action">Remove</string>
@@ -168,9 +168,6 @@ Create one and invite your friends.</string>
     <string name="settings_language_system">Follow device</string>
     <string name="settings_language_ko">한국어</string>
     <string name="recommendation_resize_handle">Resize map and list</string>
-    <string name="invite_share_action">Send invite link</string>
-    <string name="invite_share_message">You\'re invited to \"%1$s\"! Tap the link to join in the WaS2up app: %2$s</string>
-    <string name="invite_share_chooser">Share invite link</string>
     <string name="join_title">Join meetup</string>
     <string name="join_loading">Joining the meetup…</string>
     <string name="join_not_found">This invite link is invalid or has expired.</string>

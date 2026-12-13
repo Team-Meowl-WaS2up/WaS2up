@@ -103,15 +103,10 @@ class PersistenceTest {
     }
 
     @Test
-    fun `닉네임은 같아도 되지만 이메일은 대소문자 무시하고 두 번 쓸 수 없다`() {
-        val a = user("미미")
-        a.email = "mimi@example.com"
-        users.saveAndFlush(a)
+    fun `같은 닉네임은 두 번 쓸 수 없다`() {
         user("미미")
 
-        val b = user("보미")
-        b.email = "MIMI@example.com"
-        assertThrows<DataIntegrityViolationException> { users.saveAndFlush(b) }
+        assertThrows<DataIntegrityViolationException> { user("미미") }
     }
 
     @Test

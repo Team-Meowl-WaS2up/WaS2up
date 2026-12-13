@@ -18,28 +18,11 @@ class AuthService(
      * 외부 호출이 DB 연결을 붙잡지 않도록 이 메서드에는 트랜잭션을 걸지 않는다.
      */
     fun loginWithKakao(kakaoAccessToken: String): LoginResponse {
-        val profile = kakaoUserClient.fetchProfile(kakaoAccessToken)
-        val kakaoId = profile.id
-        val user = (users.findByKakaoId(kakaoId) ?: createUser(kakaoId)).also { syncEmail(it, profile.email) }
+        val kakaoId = kakaoUserClient.fetchKakaoId(kakaoAccessToken)
+        val user = users.findByKakaoId(kakaoId) ?: createUser(kakaoId)
         val userId = requireNotNull(user.id) { "저장된 사용자에는 id가 있어야 합니다." }
         // 가입만 하고 프로필 입력 전에 앱을 껐다면 다음 로그인에서도 프로필 입력 화면으로 보낸다.
         return LoginResponse(accessToken = tokenProvider.issue(userId), isNewUser = user.nickname == null)
-    }
-
-    /** 카카오가 준 이메일을 저장·갱신한다. 이미 다른 사용자가 쓰는 이메일이면 건드리지 않는다. */
-    private fun syncEmail(
-        user: User,
-        email: String?,
-    ) {
-        val normalized = email?.trim()?.takeIf { it.isNotEmpty() } ?: return
-        if (normalized.equals(user.email, ignoreCase = true)) return
-        if (users.existsByEmailIgnoreCase(normalized)) return
-        user.email = normalized
-        try {
-            users.saveAndFlush(user)
-        } catch (e: DataIntegrityViolationException) {
-            user.email = null
-        }
     }
 
     private fun createUser(kakaoId: Long): User =
