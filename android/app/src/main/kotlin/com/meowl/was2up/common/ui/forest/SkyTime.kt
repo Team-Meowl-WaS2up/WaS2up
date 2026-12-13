@@ -25,7 +25,7 @@ fun skyAt(time: LocalTime): SkyTime = when {
     else -> SkyTime.SUNSET
 }
 
-/** 휴대폰 시각에 맞는 하늘. 1분마다 다시 본다. 다크 모드에서는 글자색과 맞게 항상 밤이다. */
+/** 휴대폰 시각에 맞는 하늘. 10초마다 다시 본다. 다크 모드에서는 글자색과 맞게 항상 밤이다. */
 @Composable
 fun rememberSkyTime(): SkyTime {
     val darkTheme = MaterialTheme.colorScheme.background.luminance() < 0.5f
@@ -33,7 +33,7 @@ fun rememberSkyTime(): SkyTime {
     LaunchedEffect(Unit) {
         while (true) {
             sky = skyAt(LocalTime.now())
-            delay(60_000)
+            delay(10_000)
         }
     }
     return if (darkTheme) SkyTime.NIGHT else sky
