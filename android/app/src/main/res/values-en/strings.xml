@@ -183,7 +183,7 @@ Create one and invite your friends.</string>
     <string name="main_countdown_started">Started</string>
     <string name="main_create">Create a meetup</string>
     <string name="main_see_all">See my meetups</string>
-    <string name="main_mascot_description">%1$s waddling. Tap to switch to the next friend</string>
+    <string name="main_mascot_description">%1$s waddling. Tap to switch friends, or hold and drag to move</string>
     <string name="recommendation_start">%1$s</string>
     <string name="common_home">Home</string>
     <string name="recommendation_meet_here">Meet here</string>

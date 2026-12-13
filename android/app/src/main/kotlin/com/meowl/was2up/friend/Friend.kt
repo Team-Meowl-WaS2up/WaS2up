@@ -16,16 +16,18 @@ enum class Friend(
     @param:StringRes val nameRes: Int,
     @param:DrawableRes val imageRes: Int,
     val cardColor: Color,
+    /** 잡혔을 때 번갈아 보이는 바둥거리는 그림 두 장. */
+    @param:DrawableRes val grabImageRes: Pair<Int, Int>,
 ) {
-    CAT("cat", R.string.friend_cat, R.drawable.friend_cat, FriendCardPeach),
-    OWL("owl", R.string.friend_owl, R.drawable.friend_owl, FriendCardSky),
-    SQUIRREL("squirrel", R.string.friend_squirrel, R.drawable.friend_squirrel, FriendCardSprout),
-    DOG("dog", R.string.friend_dog, R.drawable.friend_dog, FriendCardBerry),
-    FROG("frog", R.string.friend_frog, R.drawable.friend_frog, FriendCardSky),
-    BEAR("bear", R.string.friend_bear, R.drawable.friend_bear, FriendCardSprout),
-    DUCK("duck", R.string.friend_duck, R.drawable.friend_duck, FriendCardPeach),
-    PIG("pig", R.string.friend_pig, R.drawable.friend_pig, FriendCardSand),
-    MUSHROOM("mushroom", R.string.friend_mushroom, R.drawable.friend_mushroom, FriendCardBerry),
+    CAT("cat", R.string.friend_cat, R.drawable.friend_cat, FriendCardPeach, R.drawable.friend_cat_grab1 to R.drawable.friend_cat_grab2),
+    OWL("owl", R.string.friend_owl, R.drawable.friend_owl, FriendCardSky, R.drawable.friend_owl_grab1 to R.drawable.friend_owl_grab2),
+    SQUIRREL("squirrel", R.string.friend_squirrel, R.drawable.friend_squirrel, FriendCardSprout, R.drawable.friend_squirrel_grab1 to R.drawable.friend_squirrel_grab2),
+    DOG("dog", R.string.friend_dog, R.drawable.friend_dog, FriendCardBerry, R.drawable.friend_dog_grab1 to R.drawable.friend_dog_grab2),
+    FROG("frog", R.string.friend_frog, R.drawable.friend_frog, FriendCardSky, R.drawable.friend_frog_grab1 to R.drawable.friend_frog_grab2),
+    BEAR("bear", R.string.friend_bear, R.drawable.friend_bear, FriendCardSprout, R.drawable.friend_bear_grab1 to R.drawable.friend_bear_grab2),
+    DUCK("duck", R.string.friend_duck, R.drawable.friend_duck, FriendCardPeach, R.drawable.friend_duck_grab1 to R.drawable.friend_duck_grab2),
+    PIG("pig", R.string.friend_pig, R.drawable.friend_pig, FriendCardSand, R.drawable.friend_pig_grab1 to R.drawable.friend_pig_grab2),
+    MUSHROOM("mushroom", R.string.friend_mushroom, R.drawable.friend_mushroom, FriendCardBerry, R.drawable.friend_mushroom_grab1 to R.drawable.friend_mushroom_grab2),
     ;
 
     fun next(): Friend = entries[(ordinal + 1) % entries.size]
