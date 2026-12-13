@@ -102,6 +102,7 @@ fun InviteContent(state: InviteUiState, actions: InviteActions) {
                     .padding(Dimens.ScreenPadding),
                 verticalArrangement = Arrangement.spacedBy(Dimens.SpacingLg),
             ) {
+                ShareLinkButton(title = detail.title, inviteCode = detail.inviteCode)
                 SearchSection(state, actions)
                 state.errorRes?.let {
                     Text(
@@ -274,5 +275,35 @@ private fun InviteContentPreview() {
             ),
             actions = InviteActions({}, {}, {}, {}, {}, {}),
         )
+    }
+}
+
+/** 초대 링크를 공유 창으로 보낸다. 링크는 배포 후에 눌러서 열 수 있게 되므로 안내 문구도 함께 보여 준다. */
+@Composable
+private fun ShareLinkButton(title: String, inviteCode: String) {
+    if (inviteCode.isBlank()) return
+    var notice by rememberSaveable { mutableStateOf(false) }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val message = stringResource(R.string.invite_share_message, title, "was2up://join?code=$inviteCode")
+    val chooserTitle = stringResource(R.string.invite_share_chooser)
+    Column(verticalArrangement = Arrangement.spacedBy(Dimens.SpacingSm)) {
+        Button(
+            onClick = {
+                notice = true
+                val send = android.content.Intent(android.content.Intent.ACTION_SEND)
+                    .setType("text/plain")
+                    .putExtra(android.content.Intent.EXTRA_TEXT, message)
+                context.startActivity(android.content.Intent.createChooser(send, chooserTitle))
+            },
+            modifier = Modifier.fillMaxWidth().heightIn(min = Dimens.MinTouchTarget),
+        ) { Text(stringResource(R.string.invite_share_action)) }
+        if (notice) {
+            Text(
+                text = stringResource(R.string.invite_share_coming_soon),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            )
+        }
     }
 }
