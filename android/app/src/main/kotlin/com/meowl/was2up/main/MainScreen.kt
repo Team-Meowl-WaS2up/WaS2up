@@ -45,6 +45,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -114,6 +115,7 @@ fun MainContent(
     val selection = LocalFriendSelection.current
     var showPicker by rememberSaveable { mutableStateOf(false) }
     var panelHeight by remember { mutableIntStateOf(0) }
+    var areaSize by remember { mutableStateOf(IntSize.Zero) }
     StatusBarIcons(dark = sky != SkyTime.NIGHT)
 
     val skyTop = when (sky) {
@@ -121,7 +123,9 @@ fun MainContent(
         SkyTime.SUNSET -> HomeSkyTopSunset
         SkyTime.NIGHT -> HomeSkyTopNight
     }
-    BoxWithConstraints(Modifier.fillMaxSize().background(skyTop).clipToBounds()) {
+    BoxWithConstraints(
+        Modifier.fillMaxSize().background(skyTop).clipToBounds().onSizeChanged { areaSize = it },
+    ) {
         val screenHeight = maxHeight
         val panelDp = with(LocalDensity.current) { panelHeight.toDp() }
         // 장면의 아랫변을 패널 윗변에 맞춘다. 짧은 화면에서는 하늘 쪽이 위로 잘린다.
@@ -156,6 +160,7 @@ fun MainContent(
                         description = stringResource(R.string.main_mascot_description, friendName),
                         night = sky == SkyTime.NIGHT,
                         onClick = { selection.onSelect(selection.friend.next()) },
+                        area = { areaSize },
                         modifier = Modifier.padding(bottom = Dimens.SpacingXs),
                     )
                     Surface(

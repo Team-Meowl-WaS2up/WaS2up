@@ -186,7 +186,7 @@
     <string name="main_countdown_started">시작했어요</string>
     <string name="main_create">약속 만들기</string>
     <string name="main_see_all">내 약속 보러가기</string>
-    <string name="main_mascot_description">뒤뚱뒤뚱 흔들리는 %1$s. 누르면 다음 친구로 바뀌어요</string>
+    <string name="main_mascot_description">뒤뚱뒤뚱 흔들리는 %1$s. 누르면 다음 친구로 바뀌고, 잡아서 옮길 수 있어요</string>
     <string name="recommendation_start">%1$s</string>
     <string name="common_home">홈</string>
     <string name="recommendation_meet_here">여기서 만나기</string>
