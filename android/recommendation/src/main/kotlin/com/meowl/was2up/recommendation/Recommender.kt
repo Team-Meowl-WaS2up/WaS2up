@@ -56,7 +56,7 @@ class Recommender(
                 keywords[k].keyword to minOf(results[k].totalCount, config.foodCountCap)
             }
             val g = foodScore(keywords, counts)
-            val restaurants = results.flatMap { it.restaurants }.distinct()
+            val restaurants = restaurantsInOrder(keywords, results, entry.station.location)
             Scored(entry, counts, restaurants, g, config.fairnessWeight * entry.fairness + config.foodWeight * g)
         }
 
@@ -98,6 +98,31 @@ class Recommender(
         val food: Double,
         val score: Double,
     )
+
+    /**
+     * 식당 목록을 식당 하나씩 정렬한다. 그 식당을 고른 사람이 많은 키워드의 식당이 먼저이고, 같은 키워드
+     * 가중치 안에서는 역에서 가까운 식당이 먼저다(위치를 모르면 뒤로, 그다음 키워드 이름순).
+     * 같은 식당이 여러 키워드에 걸리면 가장 앞선 한 번만 쓴다.
+     */
+    private fun restaurantsInOrder(
+        keywords: List<KeywordWeight>,
+        results: List<FoodSearchResult>,
+        origin: LatLng,
+    ): List<Restaurant> =
+        keywords.indices.filter { it < results.size }
+            .flatMap { k -> results[k].restaurants.map { r -> Ranked(keywords[k], r, distanceM(r, origin)) } }
+            .sortedWith(
+                compareByDescending<Ranked> { it.keyword.weight }
+                    .thenBy { it.distanceM }
+                    .thenBy { it.keyword.keyword },
+            )
+            .map { it.restaurant }
+            .distinct()
+
+    private class Ranked(val keyword: KeywordWeight, val restaurant: Restaurant, val distanceM: Double)
+
+    private fun distanceM(restaurant: Restaurant, origin: LatLng): Double =
+        restaurant.location?.let { GeoMath.distanceM(origin, it) } ?: Double.MAX_VALUE
 
     /** 키워드를 합치고(공백 제거·중복 합산) 가중치 높은 순으로 keywordCap개만 쓴다. */
     private fun pickKeywords(raw: List<KeywordWeight>): List<KeywordWeight> =

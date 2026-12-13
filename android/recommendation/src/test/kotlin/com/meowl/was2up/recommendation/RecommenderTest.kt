@@ -163,6 +163,33 @@ class RecommenderTest {
     }
 
     @Test
+    fun 식당은_많이_고른_키워드_먼저_같으면_식당별로_가까운_순이다() {
+        val food = mapOf(
+            "가운데역" to "초밥" to 3, "가운데역" to "파스타" to 3, "가운데역" to "라멘" to 3,
+        )
+        val nearest = mapOf(
+            "가운데역" to "초밥" to 300.0, "가운데역" to "파스타" to 65.0, "가운데역" to "라멘" to 60.0,
+        )
+        val client = FakePlaceSearchClient(mapOf(3_000 to listOf(mid)), food, nearestRestaurantM = nearest)
+        val input = RecommendationInput(starts, listOf(KeywordWeight("초밥", 3), KeywordWeight("파스타", 2), KeywordWeight("라멘", 2)))
+        val names = success(recommend(client, input)).stations.single().restaurants.map { it.name.substringAfter("-") }
+        // 초밥(3명)이 먼저. 파스타·라멘은 2명으로 같아서 키워드 묶음 없이 식당별 거리순(라멘 60, 파스타 65, 라멘 70...)으로 섞인다.
+        assertEquals(
+            listOf("초밥-0", "초밥-1", "초밥-2", "라멘-0", "파스타-0", "라멘-1", "파스타-1", "라멘-2", "파스타-2"),
+            names,
+        )
+    }
+
+    @Test
+    fun 키워드_동점이고_거리도_같거나_모르면_이름순이다() {
+        val food = mapOf("가운데역" to "파스타" to 1, "가운데역" to "라멘" to 1)
+        val client = FakePlaceSearchClient(mapOf(3_000 to listOf(mid)), food)
+        val input = RecommendationInput(starts, listOf(KeywordWeight("파스타", 2), KeywordWeight("라멘", 2)))
+        val names = success(recommend(client, input)).stations.single().restaurants.map { it.name }
+        assertEquals(listOf("가운데역-라멘-0", "가운데역-파스타-0"), names)
+    }
+
+    @Test
     fun 노선별로_나뉜_같은_역은_하나의_후보로_합친다() {
         val line2 = Station("가운데역 2호선", LatLng(37.5, 127.0001))
         val shinbundang = Station("가운데역 신분당선", LatLng(37.5, 127.0002))
